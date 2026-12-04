@@ -50,12 +50,12 @@ final class ProfileViewModel {
         self.useCases = useCases
     }
 
+    /// 카운트는 `count(matching:)` 로 센다 — 두 숫자를 얻으려고 링크를 전부 메모리에
+    /// 올릴 이유가 없다. '읽음'은 따로 필터가 없어 전체에서 미열람을 뺀다.
     func load() {
-        let all = (try? useCases.repository.links(
-            matching: .all, includeArchived: true, limit: nil
-        )) ?? []
-        savedCount = all.count
-        readCount = all.count { !$0.isUnread }
+        savedCount = (try? useCases.repository.count(matching: .all)) ?? 0
+        let unreadCount = (try? useCases.repository.count(matching: .unread)) ?? 0
+        readCount = max(savedCount - unreadCount, 0)
         report = try? useCases.weeklyReport.execute(now: .now, calendar: .current)
         folders = (try? useCases.repository.folders()) ?? []
     }
@@ -196,10 +196,10 @@ public struct ProfileView: View {
 
             VStack(spacing: 4) {
                 Text(viewModel.settings.nickname)
-                    .font(GalpiFont.text(17, .bold))
+                    .galpiFont(17, .bold)
                     .foregroundStyle(GalpiColor.text)
                 Text(viewModel.sinceText)
-                    .font(GalpiFont.text(12, .medium))
+                    .galpiFont(12, .medium)
                     .foregroundStyle(GalpiColor.textSecondary)
             }
 
@@ -219,10 +219,10 @@ public struct ProfileView: View {
     private func statColumn(_ value: String, _ label: String) -> some View {
         VStack(spacing: 3) {
             Text(value)
-                .font(GalpiFont.text(18, .bold))
+                .galpiFont(18, .bold, relativeTo: .headline)
                 .foregroundStyle(GalpiColor.text)
             Text(label)
-                .font(GalpiFont.text(11, .medium))
+                .galpiFont(12, .medium)
                 .foregroundStyle(GalpiColor.textSecondary)
         }
         .frame(maxWidth: .infinity)
@@ -247,16 +247,16 @@ public struct ProfileView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text("주간 리포트")
-                    .font(GalpiFont.text(15, .bold))
+                    .galpiFont(15, .bold)
                     .foregroundStyle(GalpiColor.text)
                 Spacer()
                 Text("\(viewModel.consumptionPercent)%")
-                    .font(GalpiFont.text(16, .bold))
+                    .galpiFont(16, .bold)
                     .foregroundStyle(GalpiColor.main)
             }
 
             Text(viewModel.weeklySummary)
-                .font(GalpiFont.text(12, .medium))
+                .galpiFont(12, .medium)
                 .foregroundStyle(GalpiColor.textSecondary)
 
             WeeklyReadChart(counts: viewModel.report?.dailyReadCounts ?? [])
@@ -329,7 +329,7 @@ public struct ProfileView: View {
             .settingsRow()
         } header: {
             Text("환경설정")
-                .font(GalpiFont.sectionTitle)
+                .galpiFont(17, .bold, relativeTo: .headline)
                 .foregroundStyle(GalpiColor.text)
                 .textCase(nil)
                 .listRowInsets(
@@ -339,12 +339,21 @@ public struct ProfileView: View {
                     )
                 )
         } footer: {
-            Text("갈피 1.0.0 — 모든 데이터는 내 기기와 iCloud에만 저장돼요")
-                .font(GalpiFont.text(11, .medium))
+            Text(footerText)
+                .galpiFont(12, .medium)
                 .foregroundStyle(GalpiColor.textTertiary)
                 .frame(maxWidth: .infinity, alignment: .center)
                 .padding(.top, 12)
         }
+    }
+
+    /// 설정 푸터 — 버전은 번들에서 읽는다(`MARKETING_VERSION`). 하드코딩하면 배포마다
+    /// 어긋나므로, 읽지 못하면 버전만 빼고 안내 문구를 그대로 보여준다.
+    private var footerText: String {
+        let notice = "모든 데이터는 내 기기와 iCloud에만 저장돼요"
+        guard let version = Bundle.main
+            .infoDictionary?["CFBundleShortVersionString"] as? String else { return notice }
+        return "갈피 \(version) — \(notice)"
     }
 
     private var reminderCadenceBinding: Binding<ReminderCadence> {
@@ -403,7 +412,7 @@ private struct SettingsRow: View {
             HStack(spacing: 6) {
                 if let value {
                     Text(value)
-                        .font(GalpiFont.text(12, .medium))
+                        .galpiFont(12, .medium)
                         .foregroundStyle(GalpiColor.textTertiary)
                         .lineLimit(1)
                 }
@@ -434,7 +443,7 @@ private struct SettingsLabel: View {
     var body: some View {
         Label {
             Text(label)
-                .font(GalpiFont.text(14, .medium))
+                .galpiFont(14, .medium)
                 .foregroundStyle(labelColor)
         } icon: {
             GalpiIconBadge(
@@ -449,25 +458,48 @@ private extension View {
 
     /// 설정 섹션의 행 공통 — 카드 배경 토큰과 시안의 구분선 시작점(배지 오른쪽).
     func settingsRow() -> some View {
-        listRowBackground(GalpiColor.surface)
-            .alignmentGuide(.listRowSeparatorLeading) { _ in
-                Constants.badgeSize + Constants.badgeSpacing
-            }
+        modifier(SettingsRowModifier())
+    }
+}
+
+/// 구분선 시작점은 배지와 같은 배율을 따라야 한다 — `GalpiIconBadge` 가 `@ScaledMetric` 으로
+/// 커지는데 고정 상수로 계산하면 큰 글자에서 선이 배지 위를 지나간다.
+private struct SettingsRowModifier: ViewModifier {
+
+    // MARK: - Property
+
+    @ScaledMetric(relativeTo: .body) private var badgeSize = Constants.badgeSize
+    @ScaledMetric(relativeTo: .body) private var badgeSpacing = Constants.badgeSpacing
+
+    // MARK: - Body
+
+    func body(content: Content) -> some View {
+        content
+            .listRowBackground(GalpiColor.surface)
+            .alignmentGuide(.listRowSeparatorLeading) { _ in badgeSize + badgeSpacing }
     }
 }
 
 /// 주간 읽기 막대 — 시안 ③ 92h · 7칸.
 private struct WeeklyReadChart: View {
 
+    // MARK: - Property
+
     let counts: [Int]
 
     private static let dayLabels = ["월", "화", "수", "목", "금", "토", "일"]
-    private static let maxBarHeight: CGFloat = 64
-    private static let minBarHeight: CGFloat = 6
+
+    /// 시안의 92·64·6 은 기본 배율 값이다. 요일 라벨이 커지면 고정 92pt 안에서 눌리므로
+    /// 차트 높이와 막대를 같은 배율로 키운다. 넘칠 때를 대비해 상한이 아니라 하한으로 둔다.
+    @ScaledMetric(relativeTo: .body) private var chartHeight: CGFloat = 92
+    @ScaledMetric(relativeTo: .body) private var maxBarHeight: CGFloat = 64
+    @ScaledMetric(relativeTo: .body) private var minBarHeight: CGFloat = 6
 
     private var normalized: [Int] {
         counts.count == 7 ? counts : Array(repeating: 0, count: 7)
     }
+
+    // MARK: - Body
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 0) {
@@ -477,7 +509,7 @@ private struct WeeklyReadChart: View {
                         .fill(count > 0 ? GalpiColor.main : GalpiColor.thumbnail)
                         .frame(width: 22, height: height(for: count))
                     Text(Self.dayLabels[index])
-                        .font(GalpiFont.text(10, .medium))
+                        .galpiFont(12, .medium)
                         .foregroundStyle(GalpiColor.textTertiary)
                 }
                 .frame(maxWidth: .infinity)
@@ -485,14 +517,16 @@ private struct WeeklyReadChart: View {
                 .accessibilityLabel("\(Self.dayLabels[index])요일 \(count)개")
             }
         }
-        .frame(height: 92, alignment: .bottom)
+        .frame(minHeight: chartHeight, alignment: .bottom)
     }
+
+    // MARK: - Function
 
     private func height(for count: Int) -> CGFloat {
         let peak = normalized.max() ?? 0
-        guard peak > 0, count > 0 else { return Self.minBarHeight }
+        guard peak > 0, count > 0 else { return minBarHeight }
         let ratio = CGFloat(count) / CGFloat(peak)
-        return Self.minBarHeight + (Self.maxBarHeight - Self.minBarHeight) * ratio
+        return minBarHeight + (maxBarHeight - minBarHeight) * ratio
     }
 }
 

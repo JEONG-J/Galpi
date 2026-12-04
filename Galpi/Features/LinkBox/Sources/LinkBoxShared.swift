@@ -100,19 +100,19 @@ struct UnreadLinkCard: View {
             VStack(alignment: .leading, spacing: 7) {
                 // 제목이 두 줄로 감기면 카드 높이가 제각각이 된다. 한 줄로 고정하고 말줄임한다.
                 Text(link.displayTitle)
-                    .font(GalpiFont.text(13, .bold))
+                    .galpiFont(13, .bold)
                     .foregroundStyle(GalpiColor.text)
                     .lineLimit(1)
                     .truncationMode(.tail)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
                 Text(LinkFormat.host(link))
-                    .font(GalpiFont.text(11, .medium))
+                    .galpiFont(12, .medium)
                     .foregroundStyle(GalpiColor.textSecondary)
                     .lineLimit(1)
 
                 Text(LinkFormat.relativeDay(link.createdAt))
-                    .font(GalpiFont.text(10, .bold))
+                    .galpiFont(12, .bold)
                     .foregroundStyle(Color(rgba: 0xFF9500FF))
                     .padding(.horizontal, 7)
                     .padding(.vertical, 3)
@@ -161,7 +161,7 @@ struct LinkRow: View {
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(link.displayTitle)
-                    .font(GalpiFont.text(14, .semibold))
+                    .galpiFont(14, .semibold)
                     .foregroundStyle(GalpiColor.text)
                     .lineLimit(1)
 
@@ -172,7 +172,7 @@ struct LinkRow: View {
                         .frame(width: 3, height: 3)
                     Text(LinkFormat.folderName(link))
                 }
-                .font(GalpiFont.text(11, .medium))
+                .galpiFont(12, .medium)
                 .foregroundStyle(GalpiColor.textSecondary)
                 .lineLimit(1)
             }
@@ -214,6 +214,10 @@ struct LinkListRow: View {
     let onTogglePin: (Link) -> Void
     let onDelete: (Link) -> Void
 
+    // 구분선은 썸네일 오른쪽에서 시작한다 — `LinkRow` 의 썸네일과 같은 배율을 얹어야
+    // 큰 글자에서 선이 썸네일 안쪽으로 파고들지 않는다.
+    @ScaledMetric(relativeTo: .body) private var thumbnailSize = Constants.thumbnailSize
+
     // MARK: - Body
 
     var body: some View {
@@ -231,7 +235,7 @@ struct LinkListRow: View {
         )
         // 시안의 `GalpiSeparator(leadingInset: 70)` 자리 — 썸네일 오른쪽에서 선이 시작한다.
         .alignmentGuide(.listRowSeparatorLeading) { _ in
-            Constants.thumbnailSize + Constants.thumbnailSpacing
+            thumbnailSize + Constants.thumbnailSpacing
         }
         // 루트 `.tint(GalpiColor.main)` 이 환경을 타고 내려와 `role: .destructive` 의 빨강까지
         // 덮는다. 스와이프 버튼은 각자 색을 명시해야 의도한 색으로 그려진다.

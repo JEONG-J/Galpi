@@ -58,6 +58,9 @@ public struct GalpiSectionHeader<Action: View>: View {
     private let badgeCount: Int?
     private let action: Action
 
+    // 뱃지가 고정 18pt 면 글자만 커져 숫자가 잘린다. 지름도 같은 배율로 키운다.
+    @ScaledMetric(relativeTo: .body) private var badgeDiameter: CGFloat = 18
+
     public init(
         _ title: String,
         badgeCount: Int? = nil,
@@ -71,14 +74,14 @@ public struct GalpiSectionHeader<Action: View>: View {
     public var body: some View {
         HStack(spacing: 7) {
             Text(title)
-                .font(GalpiFont.sectionTitle)
+                .galpiFont(17, .bold, relativeTo: .headline)
                 .foregroundStyle(GalpiColor.text)
 
             if let badgeCount, badgeCount > 0 {
                 Text("\(badgeCount)")
-                    .font(GalpiFont.text(11, .bold))
+                    .galpiFont(12, .bold)
                     .foregroundStyle(.white)
-                    .frame(minWidth: 18, minHeight: 18)
+                    .frame(minWidth: badgeDiameter, minHeight: badgeDiameter)
                     .background(Color(rgba: 0xFF3B30FF), in: .circle)
                     .accessibilityLabel("\(badgeCount)개")
             }
@@ -101,10 +104,16 @@ public struct GalpiSectionAction: View {
     }
 
     public var body: some View {
-        Button(title, action: handler)
-            .font(GalpiFont.sectionAction)
-            .foregroundStyle(GalpiColor.main)
-            .buttonStyle(.plain)
+        Button(action: handler) {
+            // 13pt 글자만으로는 터치 영역이 20pt 도 안 된다. 라벨을 44pt 로 넓혀 최소 터치
+            // 타깃을 확보한다 — 프레임은 라벨 안쪽에 둬야 글자 바깥 여백까지 눌린다.
+            Text(title)
+                .galpiFont(13, .semibold)
+                .foregroundStyle(GalpiColor.main)
+                .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.galpiPressable)
     }
 }
 
@@ -123,6 +132,11 @@ public struct GalpiIconBadge: View {
     private let cornerRadius: CGFloat
     private let iconSize: CGFloat
 
+    // 지름만 키우면 원형·스퀘어클 비율이 깨지므로 지름의 배율을 글리프·라운드에 같이 쓴다.
+    @ScaledMetric private var scaledSize: CGFloat
+
+    private var scale: CGFloat { size > 0 ? scaledSize / size : 1 }
+
     public init(
         symbol: String,
         pastel: GalpiPastel,
@@ -135,14 +149,15 @@ public struct GalpiIconBadge: View {
         self.size = size
         self.cornerRadius = cornerRadius
         self.iconSize = iconSize
+        self._scaledSize = ScaledMetric(wrappedValue: size, relativeTo: .body)
     }
 
     public var body: some View {
         Image(systemName: symbol)
-            .font(.system(size: iconSize, weight: .semibold))
+            .font(.system(size: iconSize * scale, weight: .semibold))
             .foregroundStyle(pastel.foreground)
-            .frame(width: size, height: size)
-            .background(pastel.background, in: .rect(cornerRadius: cornerRadius))
+            .frame(width: scaledSize, height: scaledSize)
+            .background(pastel.background, in: .rect(cornerRadius: cornerRadius * scale))
     }
 }
 
@@ -237,12 +252,12 @@ public struct GalpiChip: View {
     public var body: some View {
         HStack(spacing: 5) {
             Text(title)
-                .font(GalpiFont.text(12, .semibold))
+                .galpiFont(12, .semibold)
                 .foregroundStyle(isSelected ? GalpiColor.main : GalpiColor.text)
 
             if let count {
                 Text("\(count)")
-                    .font(GalpiFont.text(11, .semibold))
+                    .galpiFont(12, .semibold)
                     .foregroundStyle(GalpiColor.textTertiary)
             }
         }
@@ -261,23 +276,74 @@ public struct GalpiChip: View {
 /// '이번 주 소비율' 막대. 트랙 8pt, 채움은 `$main`.
 public struct GalpiProgressTrack: View {
 
+    // MARK: - Property
+
     private let progress: Double
+
+    // MARK: - Function
 
     public init(progress: Double) {
         self.progress = min(max(progress, 0), 1)
     }
 
+    // MARK: - Body
+
     public var body: some View {
-        GeometryReader { proxy in
-            ZStack(alignment: .leading) {
-                Capsule().fill(GalpiColor.thumbnail)
-                Capsule()
-                    .fill(GalpiColor.main)
-                    .frame(width: proxy.size.width * progress)
+        Capsule()
+            .fill(GalpiColor.thumbnail)
+            .overlay(alignment: .leading) {
+                GalpiFractionLayout(fraction: progress) {
+                    Capsule().fill(GalpiColor.main)
+                }
             }
-        }
-        .frame(height: 8)
-        .accessibilityHidden(true)
+            .frame(height: 8)
+            .accessibilityHidden(true)
+    }
+}
+
+/// 제안된 폭의 일부만 자식에게 내주는 레이아웃.
+///
+/// 채움 폭은 트랙 폭을 알아야 나오는데 프로젝트 규칙상 `GeometryReader` 를 쓸 수 없다.
+/// `Layout` 은 제안 폭을 그대로 받으므로 비율 계산이 배치 단계에서 끝나고,
+/// `scaleEffect` 와 달리 캡슐 양 끝의 둥근 모양이 눌리지 않는다.
+struct GalpiFractionLayout: Layout {
+
+    // MARK: - Property
+
+    /// 자식이 차지할 폭의 비율(0~1).
+    let fraction: Double
+
+    // MARK: - Function
+
+    /// 트랙 위에 겹치는 자리라 제안된 크기를 그대로 차지한다.
+    func sizeThatFits(
+        proposal: ProposedViewSize,
+        subviews: Subviews,
+        cache: inout ()
+    ) -> CGSize {
+        proposal.replacingUnspecifiedDimensions()
+    }
+
+    func placeSubviews(
+        in bounds: CGRect,
+        proposal: ProposedViewSize,
+        subviews: Subviews,
+        cache: inout ()
+    ) {
+        guard let fill = subviews.first else { return }
+        fill.place(
+            at: CGPoint(x: bounds.minX, y: bounds.midY),
+            anchor: .leading,
+            proposal: ProposedViewSize(
+                width: Self.fillWidth(of: bounds.width, fraction: fraction),
+                height: bounds.height
+            )
+        )
+    }
+
+    /// 0%·100% 를 포함해 트랙 밖으로 넘치지 않는 채움 폭.
+    static func fillWidth(of width: CGFloat, fraction: Double) -> CGFloat {
+        max(width, 0) * min(max(fraction, 0), 1)
     }
 }
 
@@ -286,10 +352,18 @@ public struct GalpiProgressTrack: View {
 /// 링크 썸네일. 이미지가 없으면 `$thumb` 위에 출처 글리프를 얹는다(시안 기본형).
 public struct GalpiThumbnail: View {
 
+    // MARK: - Property
+
     private let imageData: Data?
     private let symbol: String
     private let cornerRadius: CGFloat
     private let glyphSize: CGFloat
+
+    /// 디코드를 끝낸 이미지. `body` 안에서 `UIImage(data:)` 를 부르면 목록을 스크롤하는
+    /// 동안 같은 데이터를 다시 디코드한다.
+    @State private var decoded: UIImage?
+
+    // MARK: - Function
 
     public init(
         imageData: Data?,
@@ -303,26 +377,95 @@ public struct GalpiThumbnail: View {
         self.glyphSize = glyphSize
     }
 
+    // MARK: - Body
+
     public var body: some View {
         Group {
-            if let imageData, let image = UIImage(data: imageData) {
+            if let decoded {
                 // `scaledToFill()` 은 확대된 결과 크기를 자기 크기로 보고해 `clipShape` 가
                 // 무력해진다. `Color.clear` 로 제안 크기를 고정하고 이미지는 오버레이로 얹는다.
                 Color.clear.overlay {
-                    Image(uiImage: image)
+                    Image(uiImage: decoded)
                         .resizable()
                         .scaledToFill()
                 }
             } else {
                 GalpiColor.thumbnail.overlay {
-                    Image(systemName: symbol)
-                        .font(.system(size: glyphSize, weight: .medium))
-                        .foregroundStyle(GalpiColor.glyph)
+                    // 이미지가 올 자리면 디코드가 끝날 때까지 빈 플레이스홀더로 둔다 —
+                    // 한 프레임 동안 출처 글리프가 번쩍이는 게 더 눈에 걸린다.
+                    if imageData == nil {
+                        Image(systemName: symbol)
+                            .font(.system(size: glyphSize, weight: .medium))
+                            .foregroundStyle(GalpiColor.glyph)
+                    }
                 }
             }
         }
         .clipShape(.rect(cornerRadius: cornerRadius))
+        // 메타데이터가 나중에 채워지는 경로(nil → 값)도 id 가 바뀌어 다시 돈다.
+        .task(id: imageData) { decoded = await Self.decode(imageData) }
     }
+
+    /// `byPreparingForDisplay()` 가 백그라운드에서 디코드까지 끝낸다. 실패하면 원본을 쓴다.
+    private static func decode(_ data: Data?) async -> UIImage? {
+        guard let data, let image = UIImage(data: data) else { return nil }
+        return await image.byPreparingForDisplay() ?? image
+    }
+}
+
+// MARK: - 버튼 스타일
+
+/// 누르는 동안 살짝 줄고 흐려지는 공용 버튼 스타일.
+///
+/// `.plain` 은 누름 피드백이 아예 없어 탭이 먹었는지 알 수 없다. 제스처 모멘텀이 없는
+/// 탭 피드백이라 스프링은 바운스 없이(`bounce: 0`) 쓴다. '동작 줄이기'가 켜져 있으면
+/// 크기 변화만 빼고 투명도 변화는 남겨 피드백 자체는 유지한다.
+public struct GalpiPressableButtonStyle: ButtonStyle {
+
+    // MARK: - Function
+
+    public init() {}
+
+    public func makeBody(configuration: Configuration) -> some View {
+        Feedback(configuration: configuration)
+    }
+
+    /// 누름 중 배율 — '동작 줄이기'가 켜져 있으면 크기는 그대로 두고 투명도만 바꾼다.
+    static func pressedScale(isPressed: Bool, reduceMotion: Bool) -> CGFloat {
+        isPressed && !reduceMotion ? 0.97 : 1
+    }
+
+    /// `@Environment` 는 `ButtonStyle` 본체에서 갱신되지 않아 뷰로 한 겹 감싼다.
+    private struct Feedback: View {
+
+        // MARK: - Property
+
+        let configuration: ButtonStyleConfiguration
+
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+        private var scale: CGFloat {
+            GalpiPressableButtonStyle.pressedScale(
+                isPressed: configuration.isPressed,
+                reduceMotion: reduceMotion
+            )
+        }
+
+        // MARK: - Body
+
+        var body: some View {
+            configuration.label
+                .scaleEffect(scale)
+                .opacity(configuration.isPressed ? 0.9 : 1)
+                .animation(.spring(duration: 0.3, bounce: 0), value: configuration.isPressed)
+        }
+    }
+}
+
+public extension ButtonStyle where Self == GalpiPressableButtonStyle {
+
+    /// 누름 피드백이 있는 기본 버튼 스타일 — 앱의 `.plain` 자리를 이것으로 바꾼다.
+    static var galpiPressable: Self { .init() }
 }
 
 // MARK: - 주요 버튼
@@ -343,7 +486,7 @@ public struct GalpiPrimaryButton: View {
     public var body: some View {
         Button(action: handler) {
             HStack(spacing: 8) {
-                Text(title).font(GalpiFont.text(16, .bold))
+                Text(title).galpiFont(16, .bold)
                 if let symbol {
                     Image(systemName: symbol).font(.system(size: 17, weight: .semibold))
                 }
@@ -354,7 +497,7 @@ public struct GalpiPrimaryButton: View {
             .background(GalpiColor.main, in: .capsule)
             .galpiShadow(.primaryButton)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.galpiPressable)
     }
 }
 

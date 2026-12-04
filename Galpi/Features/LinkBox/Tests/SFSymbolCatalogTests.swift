@@ -69,4 +69,21 @@ struct SFSymbolCatalogTests {
     func emptyWhenKoreanIsNotMapped() {
         #expect(SFSymbolCatalog.search("형이상학", limit: 20).isEmpty)
     }
+
+    @Test("심볼 이름을 한글 낱말로 되돌린다")
+    func symbolNameMapsBackToKorean() {
+        #expect(SFSymbolCatalog.koreanName(for: "folder") == "폴더")
+        #expect(SFSymbolCatalog.koreanName(for: "airplane") == "비행기")
+    }
+
+    @Test("변형이 붙은 이름도 토큰으로 찾는다")
+    func variantSymbolFallsBackToToken() {
+        #expect(SFSymbolCatalog.koreanName(for: "paintpalette.fill") != nil)
+        #expect(SFSymbolCatalog.koreanName(for: "folder.badge.plus") == "폴더")
+    }
+
+    @Test("표에 없는 심볼은 nil")
+    func unmappedSymbolHasNoKoreanName() {
+        #expect(SFSymbolCatalog.koreanName(for: "circle.hexagongrid") == nil)
+    }
 }

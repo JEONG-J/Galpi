@@ -170,17 +170,17 @@ public struct LibraryView: View {
                     symbol: symbol, pastel: pastel, size: 32, cornerRadius: 16, iconSize: 15
                 )
                 Text(name)
-                    .font(GalpiFont.text(12, .semibold))
+                    .galpiFont(12, .semibold)
                     .foregroundStyle(GalpiColor.textSecondary)
                 Text("\(count)개")
-                    .font(GalpiFont.text(16, .bold))
+                    .galpiFont(16, .bold)
                     .foregroundStyle(GalpiColor.text)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(13)
             .galpiCard(cornerRadius: 18)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.galpiPressable)
         .accessibilityLabel("\(name) \(count)개")
     }
 
@@ -237,11 +237,11 @@ public struct LibraryView: View {
                 // 이름과 개수는 한 덩어리로 읽혀야 해서 뱃지와의 간격보다 훨씬 좁게 붙인다.
                 VStack(alignment: .leading, spacing: 2) {
                     Text(folder.name)
-                        .font(GalpiFont.text(15, .bold))
+                        .galpiFont(15, .bold)
                         .foregroundStyle(GalpiColor.text)
                         .lineLimit(1)
                     Text("\(folder.linkCount)개")
-                        .font(GalpiFont.text(12, .medium))
+                        .galpiFont(12, .medium)
                         .foregroundStyle(GalpiColor.textSecondary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -266,7 +266,7 @@ public struct LibraryView: View {
             .padding(Constants.cardPadding)
             .galpiCard(cornerRadius: 18)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.galpiPressable)
         .contextMenu { folderActions(folder) }
     }
 
@@ -290,7 +290,7 @@ public struct LibraryView: View {
                         } label: {
                             GalpiChip("#\(tag.name)", count: tag.linkCount)
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(.galpiPressable)
                     }
                 }
             }

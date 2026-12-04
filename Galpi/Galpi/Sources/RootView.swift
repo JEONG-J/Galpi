@@ -17,6 +17,7 @@ struct RootView: View {
     // MARK: - Property
 
     let useCases: GalpiUseCases
+    let notificationRouter: NotificationDeepLinkRouter
 
     @State private var selection: RootTab = .home
     @State private var deepLink: GalpiDeepLink?
@@ -49,12 +50,25 @@ struct RootView: View {
         .tint(GalpiColor.main)
         .onOpenURL { url in
             guard let link = GalpiDeepLink(url: url) else { return }
-            selection = .home
-            deepLink = link
+            route(to: link)
+        }
+        // 알림으로 콜드 스타트하면 이 뷰가 뜨기 전에 목적지가 꽂힐 수 있어 `initial` 로도 본다.
+        .onChange(of: notificationRouter.pending, initial: true) { _, pending in
+            guard let pending else { return }
+            route(to: pending)
+            notificationRouter.pending = nil
         }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .background else { return }
             Task { await useCases.refreshReminder() }
         }
+    }
+
+    // MARK: - Function
+
+    /// 딥링크는 홈 탭이 받는다 — 미열람 목록·상세 라우팅이 모두 거기 있다.
+    private func route(to link: GalpiDeepLink) {
+        selection = .home
+        deepLink = link
     }
 }

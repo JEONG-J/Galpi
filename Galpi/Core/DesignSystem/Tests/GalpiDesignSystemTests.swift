@@ -5,6 +5,7 @@
 //  Created by euijjang97 on 9/1/26.
 //
 
+import Foundation
 import Testing
 
 @testable import GalpiDesignSystem
@@ -69,5 +70,82 @@ struct GalpiPastelDerivationTests {
         let background = GalpiPastelDerivation.backgroundComponents(base)
         let foreground = GalpiPastelDerivation.foregroundComponents(base, on: background)
         #expect(GalpiPastelDerivation.contrast(foreground, background) >= 3.0)
+    }
+}
+
+// MARK: - 흐름 배치
+
+@Suite("흐름 배치 행 분할")
+struct GalpiFlowLayoutTests {
+
+    private let sizes = Array(repeating: CGSize(width: 40, height: 20), count: 5)
+
+    /// 폭 100 에 40pt 칩은 간격 8 을 끼워 두 개까지 들어간다 → 5개면 3줄.
+    @Test("폭이 모자라면 다음 줄로 넘긴다")
+    func wrapsWhenWidthRunsOut() {
+        let rows = GalpiFlowLayout(spacing: 8, lineSpacing: 8).layout(sizes: sizes, maxWidth: 100)
+
+        #expect(rows.map(\.indices) == [[0, 1], [2, 3], [4]])
+        #expect(rows.map(\.y) == [0, 28, 56])
+    }
+
+    /// 캐시가 같은 제안 폭에서 다른 결과를 돌려주면 레이아웃이 패스마다 떨린다.
+    @Test("같은 제안 폭이면 같은 행 분할이 나온다")
+    func repeatsSameLayoutForSameWidth() {
+        let layout = GalpiFlowLayout(spacing: 8, lineSpacing: 8)
+
+        #expect(layout.layout(sizes: sizes, maxWidth: 100)
+            == layout.layout(sizes: sizes, maxWidth: 100))
+    }
+}
+
+// MARK: - 진행 트랙
+
+@Suite("진행 트랙 채움 폭")
+struct GalpiFractionLayoutTests {
+
+    @Test(
+        "비율만큼의 폭을 주고 0~1 밖은 잘라낸다",
+        arguments: [
+            (0.0, 0.0),
+            (0.5, 150.0),
+            (1.0, 300.0),
+            (-0.3, 0.0),
+            (1.4, 300.0),
+        ]
+    )
+    func clampsFillWidth(fraction: Double, expected: CGFloat) {
+        #expect(GalpiFractionLayout.fillWidth(of: 300, fraction: fraction) == expected)
+    }
+
+    /// 레이아웃 제안 폭이 아직 정해지지 않은 패스에서 음수 폭이 나오지 않아야 한다.
+    @Test("폭이 0 이하면 채움도 0")
+    func neverReturnsNegativeWidth() {
+        #expect(GalpiFractionLayout.fillWidth(of: 0, fraction: 1) == 0)
+        #expect(GalpiFractionLayout.fillWidth(of: -10, fraction: 1) == 0)
+    }
+}
+
+// MARK: - 누름 피드백
+
+@Suite("누름 피드백 버튼 스타일")
+struct GalpiPressableButtonStyleTests {
+
+    @Test(
+        "누르는 동안만 줄어들고, '동작 줄이기'가 켜지면 크기는 그대로다",
+        arguments: [
+            (false, false, 1.0),
+            (true, false, 0.97),
+            (true, true, 1.0),
+            (false, true, 1.0),
+        ]
+    )
+    func scalesOnlyWhilePressed(isPressed: Bool, reduceMotion: Bool, expected: CGFloat) {
+        let scale = GalpiPressableButtonStyle.pressedScale(
+            isPressed: isPressed,
+            reduceMotion: reduceMotion
+        )
+
+        #expect(scale == expected)
     }
 }

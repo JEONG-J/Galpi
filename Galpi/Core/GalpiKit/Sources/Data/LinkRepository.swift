@@ -91,21 +91,7 @@ public final class SwiftDataLinkRepository: LinkRepository {
             sortBy: [SortDescriptor(\.createdAt, order: .reverse)]
         )
 
-        // 관계(folder/tag)를 타고 들어가는 술어는 SwiftData 에서 표현이 까다로워
-        // 스칼라 조건만 술어로 넘기고 관계 조건은 메모리에서 거른다.
-        // ponytail: 링크 수천 건까지는 문제없다. 그 이상 늘면 folderID 를 비정규화해 술어로 옮긴다.
-        switch filter {
-        case .all, .folder, .tag, .unfiled:
-            descriptor.predicate = #Predicate { includeArchived || !$0.isArchived }
-        case .unread:
-            descriptor.predicate = #Predicate {
-                $0.lastViewedAt == nil && (includeArchived || !$0.isArchived)
-            }
-        case .favorite:
-            descriptor.predicate = #Predicate {
-                $0.isFavorite && (includeArchived || !$0.isArchived)
-            }
-        }
+        descriptor.predicate = Self.predicate(for: filter, includeArchived: includeArchived)
 
         var results = try context.fetch(descriptor)
 
@@ -129,8 +115,43 @@ public final class SwiftDataLinkRepository: LinkRepository {
         return results
     }
 
+    /// 술어만으로 거를 수 있는 필터는 객체를 올리지 않고 센다 — 숫자 두 개를 위해 링크를
+    /// 전부 메모리에 불러오던 자리(내 정보·보관함 카운트)가 여기로 모인다.
     public func count(matching filter: LinkFilter) throws -> Int {
-        try links(matching: filter, includeArchived: false, limit: nil).count
+        switch filter {
+        case .all, .unread, .favorite:
+            return try context.fetchCount(
+                FetchDescriptor<Link>(
+                    predicate: Self.predicate(for: filter, includeArchived: false)
+                )
+            )
+        case .unfiled, .folder, .tag:
+            // 관계 조건은 메모리에서 걸러야 해서 가져온 뒤 센다.
+            return try links(matching: filter, includeArchived: false, limit: nil).count
+        }
+    }
+
+    /// 술어로 표현되는 스칼라 조건.
+    ///
+    /// 관계(folder/tag)를 타고 들어가는 조건은 SwiftData 에서 표현이 까다로워 담지 않고
+    /// 호출부가 메모리에서 거른다. `fetch` 와 `fetchCount` 가 같은 조건을 보도록 한 곳에 둔다.
+    /// ponytail: 링크 수천 건까지는 문제없다. 그 이상 늘면 folderID 를 비정규화해 술어로 옮긴다.
+    private static func predicate(
+        for filter: LinkFilter,
+        includeArchived: Bool
+    ) -> Predicate<Link> {
+        switch filter {
+        case .all, .folder, .tag, .unfiled:
+            return #Predicate { includeArchived || !$0.isArchived }
+        case .unread:
+            return #Predicate {
+                $0.lastViewedAt == nil && (includeArchived || !$0.isArchived)
+            }
+        case .favorite:
+            return #Predicate {
+                $0.isFavorite && (includeArchived || !$0.isArchived)
+            }
+        }
     }
 
     public func link(id: UUID) throws -> Link? {

@@ -51,7 +51,10 @@ public final class ReminderScheduler {
     private let makeCenter: () -> UNUserNotificationCenter
     private let calendar: Calendar
 
-    /// 알림을 보낼 시각(시). 설계 문서 기본값은 21시.
+    /// 알림을 보낼 시각(시).
+    ///
+    /// 기본값을 여기 두지 않는다 — 설정(`GalpiSettings.reminderHour`)이 유일한 출처다.
+    /// 양쪽에 기본값이 있으면 설정은 9시인데 스케줄러는 21시를 쓰는 식으로 어긋난다.
     public var hour: Int
 
     // MARK: - Function
@@ -59,7 +62,7 @@ public final class ReminderScheduler {
     public init(
         center: @escaping @autoclosure () -> UNUserNotificationCenter = .current(),
         calendar: Calendar = .current,
-        hour: Int = 21
+        hour: Int
     ) {
         self.makeCenter = center
         self.calendar = calendar
@@ -106,22 +109,30 @@ public final class ReminderScheduler {
         lastNotifiedAt: Date?,
         now: Date = .now
     ) async -> Date? {
+        // 지우기 전에 잡아 둔 발사 시각을 읽는다. 매번 "지금부터 N일" 로 다시 잡으면
+        // 앱을 자주 여는 사용자에게는 알림이 계속 뒤로 밀려 영원히 울리지 않는다.
+        let pendingFireDate = await pendingFireDate(after: now)
+
         center.removePendingNotificationRequests(
             withIdentifiers: [GalpiConstants.reminderNotificationIdentifier]
         )
 
+        // ponytail: 발사 사실을 기록하지 않아 `lastReminderNotifiedAt` 은 여전히 아무도 쓰지 않는다.
+        // 실제 전달 시각을 anchor 로 쓰려면 알림 수신 기록이 필요하다.
         guard unreadCount > 0,
-              let fireDate = nextFireDate(
+              let computed = nextFireDate(
                   cadence: cadence, lastNotifiedAt: lastNotifiedAt, now: now
               ) else {
             return nil
         }
+        // 주기를 줄였다면 새 주기보다 늦은 기존 예약은 버린다.
+        let fireDate = pendingFireDate.map { min($0, computed) } ?? computed
 
         let content = UNMutableNotificationContent()
         content.title = "아직 안 읽은 갈피 \(unreadCount)개"
         content.body = "잊기 전에 하나만 꺼내 볼까요?"
         content.sound = .default
-        content.userInfo = ["deepLink": GalpiDeepLink.unread.url.absoluteString]
+        content.userInfo = GalpiDeepLink.unread.notificationUserInfo
 
         let components = calendar.dateComponents(
             [.year, .month, .day, .hour, .minute], from: fireDate
@@ -139,6 +150,15 @@ public final class ReminderScheduler {
             // 권한이 없거나 예약 한도를 넘긴 경우. 리마인드는 보조 기능이라 실패해도 흐름을 막지 않는다.
             return nil
         }
+    }
+
+    /// 이미 잡혀 있는 리마인드의 발사 시각. 없거나 `now` 이전이면 `nil`.
+    private func pendingFireDate(after now: Date) async -> Date? {
+        let requests = await center.pendingNotificationRequests()
+        let trigger = requests
+            .first { $0.identifier == GalpiConstants.reminderNotificationIdentifier }?
+            .trigger as? UNCalendarNotificationTrigger
+        return trigger?.nextTriggerDate().flatMap { $0 > now ? $0 : nil }
     }
 
     public func requestAuthorization() async -> Bool {

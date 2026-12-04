@@ -193,6 +193,31 @@ enum SFSymbolCatalog {
         UIImage(systemName: name) != nil
     }
 
+    /// 심볼 이름에 맞는 한글 낱말. 별칭 표를 뒤집어 찾고, 표에 없으면 nil.
+    ///
+    /// VoiceOver 가 `chevron.left.forwardslash.chevron.right` 를 그대로 읽지 않게
+    /// 폴더 편집기의 아이콘 라벨이 쓴다. `paintpalette.fill` 처럼 변형(`.fill`)이 붙은
+    /// 이름은 표에 토큰(`paintpalette`)만 있으므로 접두사로 한 번 더 본다.
+    static func koreanName(for symbol: String) -> String? {
+        if let exact = koreanNamesBySymbol[symbol] { return exact }
+        return koreanNamesBySymbol
+            .filter { symbol.hasPrefix($0.key + ".") }
+            .sorted { ($0.key.count, $0.key) > ($1.key.count, $1.key) }
+            .first?.value
+    }
+
+    /// 별칭 표를 뒤집은 역방향 표. 한 심볼을 여러 낱말이 가리키면 사전순 첫 낱말을 쓴다 —
+    /// 딕셔너리 순회 순서는 실행마다 달라서 그대로 쓰면 라벨이 흔들린다.
+    private static let koreanNamesBySymbol: [String: String] = {
+        var names: [String: String] = [:]
+        for (korean, symbols) in koreanAliases.sorted(by: { $0.key < $1.key }) {
+            for symbol in symbols where names[symbol] == nil {
+                names[symbol] = korean
+            }
+        }
+        return names
+    }()
+
     /// 별칭 표에서 검색어로 **시작하는** 낱말을 찾아 영문 토큰을 모은다.
     ///
     /// 다 치기 전에도 후보가 나오도록 완전 일치 대신 접두사로 본다(`하` → `하트`).

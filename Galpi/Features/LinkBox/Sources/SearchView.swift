@@ -68,20 +68,24 @@ final class SearchViewModel {
     }
 
     private func filter() {
-        let keyword = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let keyword = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !keyword.isEmpty else {
             results = []
             return
         }
 
-        results = allLinks.filter { link in
-            link.title.lowercased().contains(keyword)
-                || link.urlString.lowercased().contains(keyword)
-                || (link.memo?.lowercased().contains(keyword) ?? false)
-                || (link.summary?.lowercased().contains(keyword) ?? false)
-                || (link.tags ?? []).contains { $0.name.contains(keyword) }
-        }
+        results = allLinks.filter { linkMatches($0, keyword: keyword) }
     }
+}
+
+/// 검색어가 링크의 어디에든 걸리는지. 대소문자는 가리지 않는다 — 태그만 소문자 변환이
+/// 빠져 있어 `#SwiftUI` 가 `swiftui` 로 안 잡혔다.
+func linkMatches(_ link: Link, keyword: String) -> Bool {
+    link.title.localizedCaseInsensitiveContains(keyword)
+        || link.urlString.localizedCaseInsensitiveContains(keyword)
+        || link.memo?.localizedCaseInsensitiveContains(keyword) == true
+        || link.summary?.localizedCaseInsensitiveContains(keyword) == true
+        || (link.tags ?? []).contains { $0.name.localizedCaseInsensitiveContains(keyword) }
 }
 
 /// 검색 탭.
@@ -190,7 +194,7 @@ public struct SearchView: View {
                     .foregroundStyle(GalpiColor.textTertiary)
 
                 Text(keyword)
-                    .font(GalpiFont.text(14, .medium))
+                    .galpiFont(14, .medium)
                     .foregroundStyle(GalpiColor.text)
                     .lineLimit(1)
 
@@ -223,7 +227,7 @@ public struct SearchView: View {
                     Button { viewModel.search(tag.name) } label: {
                         GalpiChip("#\(tag.name)", count: tag.linkCount)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.galpiPressable)
                 }
             }
         }
@@ -244,7 +248,7 @@ public struct SearchView: View {
             GalpiEmptyState(
                 symbol: "magnifyingglass",
                 title: "찾을 갈피가 아직 없어요",
-                message: "공유 시트에서 '갈피'를 눌러 링크를 꽂으면 제목·메모·태그로 찾을 수 있어요."
+                message: "공유 시트나 홈의 '링크 저장'으로 링크를 꽂으면 제목·메모·태그로 찾을 수 있어요."
             )
         }
     }
