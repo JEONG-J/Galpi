@@ -51,7 +51,7 @@ public struct GalpiEmptyState: View {
     public var body: some View {
         VStack(spacing: 10) {
             Image(systemName: symbol)
-                .font(.system(size: 34, weight: .regular))
+                .galpiFont(34, .regular, relativeTo: .largeTitle)
                 .foregroundStyle(GalpiColor.glyph)
                 .accessibilityHidden(true)
 

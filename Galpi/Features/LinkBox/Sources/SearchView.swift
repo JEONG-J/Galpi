@@ -74,18 +74,10 @@ final class SearchViewModel {
             return
         }
 
-        results = allLinks.filter { linkMatches($0, keyword: keyword) }
+        // 판정 규칙은 `Link.matches(keyword:)`(GalpiKit) 한 곳에 있다 — Spotlight·단축어
+        // 질의(`LinkEntityQuery`)가 검색 탭과 같은 규칙을 봐야 해서 도메인으로 올렸다.
+        results = allLinks.filter { $0.matches(keyword: keyword) }
     }
-}
-
-/// 검색어가 링크의 어디에든 걸리는지. 대소문자는 가리지 않는다 — 태그만 소문자 변환이
-/// 빠져 있어 `#SwiftUI` 가 `swiftui` 로 안 잡혔다.
-func linkMatches(_ link: Link, keyword: String) -> Bool {
-    link.title.localizedCaseInsensitiveContains(keyword)
-        || link.urlString.localizedCaseInsensitiveContains(keyword)
-        || link.memo?.localizedCaseInsensitiveContains(keyword) == true
-        || link.summary?.localizedCaseInsensitiveContains(keyword) == true
-        || (link.tags ?? []).contains { $0.name.localizedCaseInsensitiveContains(keyword) }
 }
 
 /// 검색 탭.
@@ -127,7 +119,10 @@ public struct SearchView: View {
                     GalpiEmptyState(
                         symbol: "magnifyingglass",
                         title: "결과가 없어요",
-                        message: "제목·메모·태그·주소에서 찾아봤어요."
+                        message: "제목·메모·태그·주소에서 찾아봤어요.",
+                        action: .init(title: "전체 갈피 보기") {
+                            path.append(.filtered(.all, title: "전체 갈피"))
+                        }
                     )
                     .plainListRow(
                         insets: EdgeInsets(top: 8, leading: 0, bottom: 24, trailing: 0)
@@ -179,7 +174,9 @@ public struct SearchView: View {
                     GalpiSectionAction("모두 지우기") { viewModel.clearRecentSearches() }
                 }
                 .textCase(nil)
-                .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 8, trailing: 16))
+                // 좌우는 섹션 인셋에만 맡긴다 — 여백을 더 얹으면 헤더가 결과 행보다
+                // 안쪽으로 들어가 홈·보관함 헤더와 라인이 어긋난다.
+                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
             }
         }
     }
@@ -190,27 +187,25 @@ public struct SearchView: View {
         Button { viewModel.search(keyword) } label: {
             HStack(spacing: 10) {
                 Image(systemName: "clock.arrow.circlepath")
-                    .font(.system(size: 13, weight: .semibold))
+                    .galpiFont(13, .semibold)
                     .foregroundStyle(GalpiColor.textTertiary)
 
                 Text(keyword)
                     .galpiFont(14, .medium)
                     .foregroundStyle(GalpiColor.text)
-                    .lineLimit(1)
 
                 Spacer(minLength: 0)
             }
             .contentShape(.rect)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.galpiPressable)
         .listRowBackground(GalpiColor.surface)
         .listRowInsets(EdgeInsets(top: 11, leading: 14, bottom: 11, trailing: 14))
         .swipeActions(edge: .trailing) {
-            // 루트 `.tint(GalpiColor.main)` 이 `role: .destructive` 의 빨강까지 덮는다.
             Button(role: .destructive) { viewModel.removeRecentSearch(keyword) } label: {
                 Label("삭제", systemImage: "trash")
             }
-            .tint(.red)
+            .linkSwipeTint(.destructive)
         }
         .accessibilityAction(named: "삭제") { viewModel.removeRecentSearch(keyword) }
     }
@@ -248,7 +243,8 @@ public struct SearchView: View {
             GalpiEmptyState(
                 symbol: "magnifyingglass",
                 title: "찾을 갈피가 아직 없어요",
-                message: "공유 시트나 홈의 '링크 저장'으로 링크를 꽂으면 제목·메모·태그로 찾을 수 있어요."
+                message: "공유 시트나 아래 '링크 저장'으로 링크를 꽂으면 "
+                    + "제목·메모·태그로 찾을 수 있어요."
             )
         }
     }

@@ -12,13 +12,19 @@ import SwiftUI
 /// 시안의 흰 카드 — `$surface` 채움 + 라운드 + 그림자.
 public struct GalpiCardBackground: ViewModifier {
 
+    // MARK: - Property
+
     private let cornerRadius: CGFloat
     private let shadow: GalpiShadow
+
+    // MARK: - Function
 
     public init(cornerRadius: CGFloat, shadow: GalpiShadow) {
         self.cornerRadius = cornerRadius
         self.shadow = shadow
     }
+
+    // MARK: - Body
 
     public func body(content: Content) -> some View {
         content
@@ -28,8 +34,10 @@ public struct GalpiCardBackground: ViewModifier {
 }
 
 public extension View {
+
+    /// 흰 카드. 기본 반경은 전폭 카드 기준(`prominent`) — 2열 카드·블록은 `card` 를 넘긴다.
     func galpiCard(
-        cornerRadius: CGFloat,
+        cornerRadius: CGFloat = GalpiRadius.prominent,
         shadow: GalpiShadow = .card
     ) -> some View {
         modifier(GalpiCardBackground(cornerRadius: cornerRadius, shadow: shadow))
@@ -54,12 +62,16 @@ public extension View {
 /// `제목 [뱃지]  ⟷  액션` — 홈·보관함·내 정보가 공유하는 헤더.
 public struct GalpiSectionHeader<Action: View>: View {
 
+    // MARK: - Property
+
     private let title: String
     private let badgeCount: Int?
     private let action: Action
 
     // 뱃지가 고정 18pt 면 글자만 커져 숫자가 잘린다. 지름도 같은 배율로 키운다.
     @ScaledMetric(relativeTo: .body) private var badgeDiameter: CGFloat = 18
+
+    // MARK: - Function
 
     public init(
         _ title: String,
@@ -71,18 +83,23 @@ public struct GalpiSectionHeader<Action: View>: View {
         self.action = action()
     }
 
+    // MARK: - Body
+
     public var body: some View {
         HStack(spacing: 7) {
             Text(title)
-                .galpiFont(17, .bold, relativeTo: .headline)
+                .galpiFont(21, .bold, relativeTo: .title2)
+                .kerning(-0.3)
                 .foregroundStyle(GalpiColor.text)
 
             if let badgeCount, badgeCount > 0 {
                 Text("\(badgeCount)")
                     .galpiFont(12, .bold)
                     .foregroundStyle(.white)
+                    // 열람으로 숫자가 줄어드는 게 보여야 한다 — 방향은 값의 증감을 따른다.
+                    .contentTransition(.numericText(value: Double(badgeCount)))
                     .frame(minWidth: badgeDiameter, minHeight: badgeDiameter)
-                    .background(Color(rgba: 0xFF3B30FF), in: .circle)
+                    .background(GalpiColor.main, in: .circle)
                     .accessibilityLabel("\(badgeCount)개")
             }
 
@@ -95,22 +112,29 @@ public struct GalpiSectionHeader<Action: View>: View {
 /// 섹션 헤더 우측의 텍스트 액션 — '전체 보기' · '편집'
 public struct GalpiSectionAction: View {
 
+    // MARK: - Property
+
     private let title: String
     private let handler: () -> Void
+
+    // MARK: - Function
 
     public init(_ title: String, handler: @escaping () -> Void) {
         self.title = title
         self.handler = handler
     }
 
+    // MARK: - Body
+
     public var body: some View {
         Button(action: handler) {
             // 13pt 글자만으로는 터치 영역이 20pt 도 안 된다. 라벨을 44pt 로 넓혀 최소 터치
             // 타깃을 확보한다 — 프레임은 라벨 안쪽에 둬야 글자 바깥 여백까지 눌린다.
+            // 44pt 보다 짧은 '나중에' 가 가운데 배치에서 오른쪽으로 쏠리지 않게 가운데 맞춘다.
             Text(title)
                 .galpiFont(13, .semibold)
                 .foregroundStyle(GalpiColor.main)
-                .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
+                .frame(minWidth: 44, minHeight: 44)
                 .contentShape(.rect)
         }
         .buttonStyle(.galpiPressable)
@@ -126,6 +150,8 @@ public struct GalpiSectionAction: View {
 /// 두 모양이 한 화면에 섞이는 건 의도된 구분이다.
 public struct GalpiIconBadge: View {
 
+    // MARK: - Property
+
     private let symbol: String
     private let pastel: GalpiPastel
     private let size: CGFloat
@@ -136,6 +162,8 @@ public struct GalpiIconBadge: View {
     @ScaledMetric private var scaledSize: CGFloat
 
     private var scale: CGFloat { size > 0 ? scaledSize / size : 1 }
+
+    // MARK: - Function
 
     public init(
         symbol: String,
@@ -151,6 +179,8 @@ public struct GalpiIconBadge: View {
         self.iconSize = iconSize
         self._scaledSize = ScaledMetric(wrappedValue: size, relativeTo: .body)
     }
+
+    // MARK: - Body
 
     public var body: some View {
         Image(systemName: symbol)
@@ -187,21 +217,27 @@ public struct GalpiPastel: Hashable, Sendable {
     /// 시안의 '미분류'·'데이터 내보내기' 같은 무채색 자리.
     public static let gray = GalpiPastel(name: "gray")
 
+    /// 13색 모두 자기 배경 위·흰 배경 위에서 4.5:1 을 넘는다(4.66~5.01 한 띠).
+    ///
+    /// 전경은 아이콘 전용이 아니라 배지 글자·스와이프 버튼 채움에도 쓰이므로 큰 텍스트
+    /// 기준(3:1)이 아니라 본문 기준을 따른다. `blue`·`indigo` 는 이미 4.8 대라 그대로 둔다.
+    /// 커스텀 hex 는 `GalpiPastelDerivation` 이 같은 바를 넘기고, 배경 13색은 손대지 않아
+    /// 파스텔의 색 정체성이 그대로 남는다.
     public var foreground: Color {
         switch name {
-        case "red": Color(rgba: 0xFF3B30FF)
-        case "orange": Color(rgba: 0xFF9500FF)
-        case "yellow": Color(rgba: 0xFFC400FF)
-        case "green": Color(rgba: 0x34C759FF)
-        case "mint": Color(rgba: 0x00C7BEFF)
-        case "teal": Color(rgba: 0x30B0C7FF)
-        case "cyan": Color(rgba: 0x5AC8FAFF)
+        case "red": Color(rgba: 0xC62828FF)
+        case "orange": Color(rgba: 0xA35800FF)
+        case "yellow": Color(rgba: 0x8D6600FF)
+        case "green": Color(rgba: 0x1B7A3BFF)
+        case "mint": Color(rgba: 0x007A72FF)
+        case "teal": Color(rgba: 0x00758AFF)
+        case "cyan": Color(rgba: 0x0B74A0FF)
         case "blue": Color(rgba: 0x2E5AE5FF)
         case "indigo": Color(rgba: 0x5856D6FF)
-        case "purple": Color(rgba: 0xAF52DEFF)
-        case "pink": Color(rgba: 0xFF2D55FF)
-        case "brown": Color(rgba: 0xA2845EFF)
-        case "gray": Color(rgba: 0x8E8E93FF)
+        case "purple": Color(rgba: 0x9141C0FF)
+        case "pink": Color(rgba: 0xC2185BFF)
+        case "brown": Color(rgba: 0x825F38FF)
+        case "gray": Color(rgba: 0x67676CFF)
         default: GalpiPastelDerivation.derive(hex: name)?.foreground
             ?? Color(rgba: 0x2E5AE5FF)
         }
@@ -227,6 +263,16 @@ public struct GalpiPastel: Hashable, Sendable {
         }
     }
 
+    /// 썸네일 띠 그라데이션의 우하단 끝점 — 원색을 흰색과 24% 로 섞은 색.
+    /// `foreground` 가 이 위에서 아이콘 기준 3:1 을 넘는다(테스트로 고정).
+    public var wash: Color {
+        let resolved = background.resolve(in: EnvironmentValues())
+        let rgb = GalpiPastelDerivation.washComponents(
+            background: [Double(resolved.red), Double(resolved.green), Double(resolved.blue)]
+        )
+        return Color(.sRGB, red: rgb[0], green: rgb[1], blue: rgb[2])
+    }
+
     // MARK: - Function
 
     public init(name: String) {
@@ -239,15 +285,27 @@ public struct GalpiPastel: Hashable, Sendable {
 /// 태그·추천 태그 칩. 선택 여부로 채움과 글자색이 바뀐다(시안 저장 카드).
 public struct GalpiChip: View {
 
+    // MARK: - Property
+
     private let title: String
     private let count: Int?
     private let isSelected: Bool
+
+    // MARK: - Function
 
     public init(_ title: String, count: Int? = nil, isSelected: Bool = false) {
         self.title = title
         self.count = count
         self.isSelected = isSelected
     }
+
+    /// VoiceOver 라벨 — 조판 그대로 읽으면 "#개발 12" 라 12 가 무엇인지 알 수 없다.
+    static func accessibilityLabel(title: String, count: Int?) -> String {
+        guard let count else { return title }
+        return "\(title), \(count)개"
+    }
+
+    // MARK: - Body
 
     public var body: some View {
         HStack(spacing: 5) {
@@ -258,22 +316,28 @@ public struct GalpiChip: View {
             if let count {
                 Text("\(count)")
                     .galpiFont(12, .semibold)
-                    .foregroundStyle(GalpiColor.textTertiary)
+                    .foregroundStyle(GalpiColor.textSecondary)
             }
         }
         .padding(.horizontal, 11)
-        .frame(height: 30)
+        // 고정 높이는 하한으로만 쓴다 — 상한으로 쓰면 큰 글자에서 글씨가 눌린다.
+        // 기본 배율에서는 16(글자) + 14(여백) = 30 으로 지금 모습과 같다.
+        .padding(.vertical, 7)
+        .frame(minHeight: 30)
+        // 높이가 커지면 반경 15 는 더 이상 캡슐이 아니다.
         .background(
             isSelected ? GalpiColor.tint : GalpiColor.surface,
-            in: .rect(cornerRadius: 15)
+            in: .capsule
         )
         .galpiShadow(.chip)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Self.accessibilityLabel(title: title, count: count))
     }
 }
 
 // MARK: - 진행 트랙
 
-/// '이번 주 소비율' 막대. 트랙 8pt, 채움은 `$main`.
+/// '이번 주 소비율' 막대. 트랙 8pt 캡슐, 채움은 `$main` → `#7DA0F7` 가로 그라데이션 캡슐.
 public struct GalpiProgressTrack: View {
 
     // MARK: - Property
@@ -293,7 +357,13 @@ public struct GalpiProgressTrack: View {
             .fill(GalpiColor.thumbnail)
             .overlay(alignment: .leading) {
                 GalpiFractionLayout(fraction: progress) {
-                    Capsule().fill(GalpiColor.main)
+                    Capsule().fill(
+                        LinearGradient(
+                            colors: [GalpiColor.main, GalpiMascot.gradientTop],
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        )
+                    )
                 }
             }
             .frame(height: 8)
@@ -335,27 +405,39 @@ struct GalpiFractionLayout: Layout {
             at: CGPoint(x: bounds.minX, y: bounds.midY),
             anchor: .leading,
             proposal: ProposedViewSize(
-                width: Self.fillWidth(of: bounds.width, fraction: fraction),
+                width: Self.fillWidth(
+                    of: bounds.width, fraction: fraction, minimum: bounds.height
+                ),
                 height: bounds.height
             )
         )
     }
 
     /// 0%·100% 를 포함해 트랙 밖으로 넘치지 않는 채움 폭.
-    static func fillWidth(of width: CGFloat, fraction: Double) -> CGFloat {
-        max(width, 0) * min(max(fraction, 0), 1)
+    ///
+    /// 0 보다 크면 `minimum`(막대 높이) 아래로 줄이지 않는다 — 그보다 짧은 캡슐은 양 끝이
+    /// 둥글지 못하고 세로로 눌린 점이 된다.
+    static func fillWidth(of width: CGFloat, fraction: Double, minimum: CGFloat = 0) -> CGFloat {
+        let track = max(width, 0)
+        let clamped = min(max(fraction, 0), 1)
+        guard clamped > 0 else { return 0 }
+        return min(max(track * clamped, minimum), track)
     }
 }
 
 // MARK: - 썸네일
 
-/// 링크 썸네일. 이미지가 없으면 `$thumb` 위에 출처 글리프를 얹는다(시안 기본형).
+/// 링크 썸네일. 이미지가 없으면 바탕 위에 출처·폴더 글리프를 얹는다.
+///
+/// 폴더 파스텔을 넘기면 바탕은 `background` → `wash` 사선 그라데이션, 글리프는 `foreground`.
+/// 넘기지 않으면 시안 기본형(`$thumb` 위 `glyph`)이다.
 public struct GalpiThumbnail: View {
 
     // MARK: - Property
 
     private let imageData: Data?
     private let symbol: String
+    private let pastel: GalpiPastel?
     private let cornerRadius: CGFloat
     private let glyphSize: CGFloat
 
@@ -369,10 +451,12 @@ public struct GalpiThumbnail: View {
         imageData: Data?,
         symbol: String,
         cornerRadius: CGFloat,
-        glyphSize: CGFloat
+        glyphSize: CGFloat,
+        pastel: GalpiPastel? = nil
     ) {
         self.imageData = imageData
         self.symbol = symbol
+        self.pastel = pastel
         self.cornerRadius = cornerRadius
         self.glyphSize = glyphSize
     }
@@ -390,13 +474,13 @@ public struct GalpiThumbnail: View {
                         .scaledToFill()
                 }
             } else {
-                GalpiColor.thumbnail.overlay {
+                Rectangle().fill(placeholderFill).overlay {
                     // 이미지가 올 자리면 디코드가 끝날 때까지 빈 플레이스홀더로 둔다 —
                     // 한 프레임 동안 출처 글리프가 번쩍이는 게 더 눈에 걸린다.
                     if imageData == nil {
                         Image(systemName: symbol)
                             .font(.system(size: glyphSize, weight: .medium))
-                            .foregroundStyle(GalpiColor.glyph)
+                            .foregroundStyle(pastel?.foreground ?? GalpiColor.glyph)
                     }
                 }
             }
@@ -404,6 +488,17 @@ public struct GalpiThumbnail: View {
         .clipShape(.rect(cornerRadius: cornerRadius))
         // 메타데이터가 나중에 채워지는 경로(nil → 값)도 id 가 바뀌어 다시 돈다.
         .task(id: imageData) { decoded = await Self.decode(imageData) }
+    }
+
+    private var placeholderFill: AnyShapeStyle {
+        guard let pastel else { return AnyShapeStyle(GalpiColor.thumbnail) }
+        return AnyShapeStyle(
+            LinearGradient(
+                colors: [pastel.background, pastel.wash],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        )
     }
 
     /// `byPreparingForDisplay()` 가 백그라운드에서 디코드까지 끝낸다. 실패하면 원본을 쓴다.
@@ -457,7 +552,7 @@ public struct GalpiPressableButtonStyle: ButtonStyle {
             configuration.label
                 .scaleEffect(scale)
                 .opacity(configuration.isPressed ? 0.9 : 1)
-                .animation(.spring(duration: 0.3, bounce: 0), value: configuration.isPressed)
+                .animation(GalpiMotion.stateChange, value: configuration.isPressed)
         }
     }
 }
@@ -470,12 +565,16 @@ public extension ButtonStyle where Self == GalpiPressableButtonStyle {
 
 // MARK: - 주요 버튼
 
-/// '원문 열기' · '저장하기' — 54pt 높이 캡슐, `$main` 채움.
+/// '원문 열기' · '저장하기' — 최소 54pt 높이의 캡슐, `$main` 채움.
 public struct GalpiPrimaryButton: View {
+
+    // MARK: - Property
 
     private let title: String
     private let symbol: String?
     private let handler: () -> Void
+
+    // MARK: - Function
 
     public init(_ title: String, symbol: String? = nil, handler: @escaping () -> Void) {
         self.title = title
@@ -483,17 +582,20 @@ public struct GalpiPrimaryButton: View {
         self.handler = handler
     }
 
+    // MARK: - Body
+
     public var body: some View {
         Button(action: handler) {
             HStack(spacing: 8) {
                 Text(title).galpiFont(16, .bold)
                 if let symbol {
-                    Image(systemName: symbol).font(.system(size: 17, weight: .semibold))
+                    Image(systemName: symbol).galpiFont(17, .semibold)
                 }
             }
             .foregroundStyle(.white)
-            .frame(maxWidth: .infinity)
-            .frame(height: 54)
+            // 54 는 하한이다 — 고정 높이로 두면 큰 글자에서 라벨이 눌린다.
+            .padding(.vertical, 14)
+            .frame(maxWidth: .infinity, minHeight: 54)
             .background(GalpiColor.main, in: .capsule)
             .galpiShadow(.primaryButton)
         }
@@ -506,14 +608,23 @@ public struct GalpiPrimaryButton: View {
 /// 카드 안쪽 행 사이 1pt 선. 시안은 좌우 여백 없이 카드 폭 전체를 가른다.
 public struct GalpiSeparator: View {
 
+    // MARK: - Property
+
     private let leadingInset: CGFloat
+
+    /// 29% 알파 선은 '대비 증가'를 켠 사용자에게 사실상 사라진다 — 불투명 장식색으로 바꾼다.
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    // MARK: - Function
 
     public init(leadingInset: CGFloat = 0) {
         self.leadingInset = leadingInset
     }
 
+    // MARK: - Body
+
     public var body: some View {
-        GalpiColor.separator
+        (contrast == .increased ? GalpiColor.textTertiary : GalpiColor.separator)
             .frame(height: 1)
             .padding(.leading, leadingInset)
     }

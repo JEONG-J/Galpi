@@ -20,6 +20,22 @@ fileprivate enum Constants {
     /// 링크 행 썸네일 한 변 — Dynamic Type 배율이 얹힌다.
     static let thumbnailSize: CGFloat = 44
 
+    /// 링크 행 썸네일 반경 — 소형 썸네일 규칙 `floor(size / 3)`.
+    static let thumbnailRadius: CGFloat = 14
+
+    /// 미열람 카드 폭·썸네일 높이 — 배율이 얹히고 상한에서 멈춘다.
+    /// SE(콘텐츠 폭 343)에서 첫 카드 196 + 간격 12 뒤로 다음 카드가 135 보여 스크롤 단서가 된다.
+    static let unreadCardWidth: CGFloat = 196
+    static let unreadThumbnailHeight: CGFloat = 104
+
+    /// 도형에 허용하는 배율 상한(×1.6). 글자는 상한 없이 끝까지 커지지만, 카드·썸네일에
+    /// ×2.35 를 그대로 먹이면 캐러셀에 한 장도 들어오지 않는다.
+    static let unreadCardWidthLimit: CGFloat = 314
+    static let unreadThumbnailHeightLimit: CGFloat = 166
+
+    /// '돌아온 갈피' 점 표식 지름 — 장식이라 배율을 얹지 않는다.
+    static let returnMarkSize: CGFloat = 7
+
     /// 썸네일과 제목 사이 간격.
     static let thumbnailSpacing: CGFloat = 12
 
@@ -63,6 +79,18 @@ enum LinkFormat {
         return host
     }
 
+    /// 도메인은 한 단어라 감기면 'apple.co/m' 처럼 가운데서 쪼개진다. 점 뒤에 폭 없는 공백을
+    /// 끼워 폭을 넘을 때만 'example.' / 'com' 처럼 점에서 감기게 한다. 화면 표시 전용 —
+    /// VoiceOver 라벨에는 원래 호스트를 쓴다.
+    static func wrappable(host: String) -> String {
+        host.replacingOccurrences(of: ".", with: ".\u{200B}")
+    }
+
+    /// 제목이 비어 대신 띄우는 호스트도 점에서 감기게 한 표시 전용 제목.
+    static func title(_ link: Link) -> String {
+        link.title.isEmpty ? wrappable(host: link.displayTitle) : link.title
+    }
+
     /// 시안의 폴더 라벨 — 폴더가 없으면 '미분류'.
     static func folderName(_ link: Link) -> String {
         link.folder?.name ?? Folder.unfiledName
@@ -82,47 +110,65 @@ extension Link {
 
 // MARK: - 미열람 카드
 
-/// 홈 상단 캐러셀 카드 — 168pt 폭, 썸네일 92pt.
+/// 홈 상단 캐러셀 카드 — 기본 배율에서 196pt 폭, 폴더색 썸네일 띠 104pt, 반경 20.
 struct UnreadLinkCard: View {
+
+    // MARK: - Property
 
     let link: Link
 
+    // 카드 폭·썸네일 높이는 글자가 아니라 도형이라 배율에 상한을 둔다.
+    @ScaledMetric(relativeTo: .body) private var cardWidth = Constants.unreadCardWidth
+    @ScaledMetric(relativeTo: .body) private var thumbnailHeight = Constants.unreadThumbnailHeight
+
+    // MARK: - Body
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
+            // 썸네일은 자기 모서리를 깎지 않는다 — 위 두 모서리는 카드의 `clipShape` 가
+            // 함께 깎고, 아래 두 모서리는 각진 채로 텍스트 블록과 붙어야 한다.
             GalpiThumbnail(
                 imageData: link.thumbnailData,
                 symbol: link.glyphSymbol,
                 cornerRadius: 0,
-                glyphSize: 24
+                glyphSize: 30,
+                pastel: link.pastel
             )
-            .frame(height: 92)
+            .frame(height: min(thumbnailHeight, Constants.unreadThumbnailHeightLimit))
 
             VStack(alignment: .leading, spacing: 7) {
-                // 제목이 두 줄로 감기면 카드 높이가 제각각이 된다. 한 줄로 고정하고 말줄임한다.
-                Text(link.displayTitle)
-                    .galpiFont(13, .bold)
+                // 제목은 전부 보이게 감는다. 카드 높이는 캐러셀이 가장 긴 카드에 맞춰 통일한다.
+                Text(LinkFormat.title(link))
+                    .galpiFont(15, .bold)
                     .foregroundStyle(GalpiColor.text)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
-                Text(LinkFormat.host(link))
+                Text(LinkFormat.wrappable(host: LinkFormat.host(link)))
                     .galpiFont(12, .medium)
                     .foregroundStyle(GalpiColor.textSecondary)
-                    .lineLimit(1)
 
-                Text(LinkFormat.relativeDay(link.createdAt))
-                    .galpiFont(12, .bold)
-                    .foregroundStyle(Color(rgba: 0xFF9500FF))
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 3)
-                    .background(Color(rgba: 0xFFF1E0FF), in: .rect(cornerRadius: 8))
+                HStack(spacing: 6) {
+                    // '돌아온 갈피' 표식 — 코랄은 이 점과 홈 히어로 리본에만 쓴다.
+                    // 뜻은 카드 라벨의 '안 읽음'이 전하므로 점은 VoiceOver 에서 숨긴다.
+                    Circle()
+                        .fill(GalpiColor.returnAccent)
+                        .frame(width: Constants.returnMarkSize, height: Constants.returnMarkSize)
+                        .accessibilityHidden(true)
+
+                    Text(LinkFormat.relativeDay(link.createdAt))
+                        .galpiFont(12, .medium)
+                        .foregroundStyle(GalpiColor.textSecondary)
+                }
             }
             .padding(12)
         }
-        .frame(width: 168, alignment: .topLeading)
-        .background(GalpiColor.surface, in: .rect(cornerRadius: 18))
-        .galpiShadow(.unreadCard)
+        .frame(width: min(cardWidth, Constants.unreadCardWidthLimit), alignment: .topLeading)
+        // 캐러셀이 높이를 고정해 주면 그 높이까지 늘어나 이웃 카드와 아랫단을 맞춘다.
+        .frame(maxHeight: .infinity, alignment: .top)
+        // 카드 배경만으로는 썸네일의 채워진 배경이 위 두 모서리를 사각으로 덮는다.
+        // 폴더색 띠의 위 두 모서리도 이 클립이 카드 반경대로 둥글게 깎는다.
+        .clipShape(.rect(cornerRadius: GalpiRadius.prominent))
+        .galpiCard(cornerRadius: GalpiRadius.prominent, shadow: .tinted(link.pastel))
         .accessibilityElement(children: .combine)
         .accessibilityLabel(
             "\(link.displayTitle), \(LinkFormat.host(link)), "
@@ -145,51 +191,29 @@ struct LinkRow: View {
 
     // 최대 배율에서 제목 두 줄이 썸네일보다 커지면 행이 어긋난다. 썸네일도 같이 키운다.
     @ScaledMetric(relativeTo: .body) private var thumbnailSize = Constants.thumbnailSize
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     // MARK: - Body
 
     var body: some View {
-        HStack(spacing: Constants.thumbnailSpacing) {
-            GalpiThumbnail(
-                imageData: link.thumbnailData,
-                symbol: link.glyphSymbol,
-                cornerRadius: 13,
-                glyphSize: 20
-            )
-            .frame(width: thumbnailSize, height: thumbnailSize)
-            .background(link.pastel.background, in: .rect(cornerRadius: 13))
-
-            VStack(alignment: .leading, spacing: 3) {
-                Text(link.displayTitle)
-                    .galpiFont(14, .semibold)
-                    .foregroundStyle(GalpiColor.text)
-                    .lineLimit(1)
-
-                HStack(spacing: 5) {
-                    Text(LinkFormat.host(link))
-                    Circle()
-                        .fill(GalpiColor.textTertiary)
-                        .frame(width: 3, height: 3)
-                    Text(LinkFormat.folderName(link))
+        Group {
+            // 접근성 글자 크기에서는 커진 썸네일이 행 폭의 1/3 을 먹어 'apple.c/om' 처럼
+            // 단어 가운데서 감긴다. 썸네일·표시를 윗줄에 두고 글자에 행 폭을 다 준다.
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: Constants.thumbnailSpacing) {
+                    HStack(spacing: Constants.thumbnailSpacing) {
+                        thumbnail
+                        Spacer(minLength: 0)
+                        statusMarks
+                    }
+                    details
                 }
-                .galpiFont(12, .medium)
-                .foregroundStyle(GalpiColor.textSecondary)
-                .lineLimit(1)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            if link.isPinned {
-                Image(systemName: "pin.fill")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(GalpiColor.main)
-                    .accessibilityHidden(true)
-            }
-
-            if link.isUnread {
-                Circle()
-                    .fill(GalpiColor.main)
-                    .frame(width: 8, height: 8)
-                    .accessibilityHidden(true)
+            } else {
+                HStack(spacing: Constants.thumbnailSpacing) {
+                    thumbnail
+                    details
+                    statusMarks
+                }
             }
         }
         .accessibilityElement(children: .combine)
@@ -198,6 +222,67 @@ struct LinkRow: View {
                 + (link.isPinned ? ", 상단 고정됨" : "")
                 + (link.isUnread ? ", 안 읽음" : "")
         )
+    }
+
+    // MARK: - Function
+
+    private var thumbnail: some View {
+        GalpiThumbnail(
+            imageData: link.thumbnailData,
+            symbol: link.glyphSymbol,
+            cornerRadius: Constants.thumbnailRadius,
+            glyphSize: 20,
+            pastel: link.pastel
+        )
+        .frame(width: thumbnailSize, height: thumbnailSize)
+    }
+
+    private var details: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(LinkFormat.title(link))
+                .galpiFont(14, .semibold)
+                .foregroundStyle(GalpiColor.text)
+
+            // 한 줄에 안 들어가면 점을 빼고 두 줄로 내린다 — 어느 쪽도 말줄임하지 않는다.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 5) {
+                    Text(LinkFormat.host(link))
+                    Circle()
+                        .fill(GalpiColor.textTertiary)
+                        .frame(width: 3, height: 3)
+                    Text(LinkFormat.folderName(link))
+                }
+                .fixedSize()
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(LinkFormat.wrappable(host: LinkFormat.host(link)))
+                    Text(LinkFormat.folderName(link))
+                }
+                // `ViewThatFits` 가 마지막 후보에 한 줄 높이만 주면 말줄임이 생긴다 — 높이는
+                // 글자가 원하는 만큼 받는다.
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            .galpiFont(12, .medium)
+            .foregroundStyle(GalpiColor.textSecondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private var statusMarks: some View {
+        if link.isPinned {
+            Image(systemName: "pin.fill")
+                .galpiFont(11, .semibold)
+                .foregroundStyle(GalpiPastel.orange.foreground)
+                .accessibilityHidden(true)
+        }
+
+        if link.isUnread {
+            Image(systemName: "bookmark.fill")
+                .galpiFont(11, .semibold)
+                .foregroundStyle(GalpiColor.main)
+                .accessibilityHidden(true)
+        }
     }
 }
 
@@ -217,6 +302,7 @@ struct LinkListRow: View {
     // 구분선은 썸네일 오른쪽에서 시작한다 — `LinkRow` 의 썸네일과 같은 배율을 얹어야
     // 큰 글자에서 선이 썸네일 안쪽으로 파고들지 않는다.
     @ScaledMetric(relativeTo: .body) private var thumbnailSize = Constants.thumbnailSize
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     // MARK: - Body
 
@@ -234,25 +320,22 @@ struct LinkListRow: View {
             )
         )
         // 시안의 `GalpiSeparator(leadingInset: 70)` 자리 — 썸네일 오른쪽에서 선이 시작한다.
+        // 접근성 글자 크기에서는 글자가 썸네일 아래 행 앞에서 시작하므로 선도 앞에서 긋는다.
         .alignmentGuide(.listRowSeparatorLeading) { _ in
-            thumbnailSize + Constants.thumbnailSpacing
+            dynamicTypeSize.isAccessibilitySize ? 0 : thumbnailSize + Constants.thumbnailSpacing
         }
-        // 루트 `.tint(GalpiColor.main)` 이 환경을 타고 내려와 `role: .destructive` 의 빨강까지
-        // 덮는다. 스와이프 버튼은 각자 색을 명시해야 의도한 색으로 그려진다.
-        //
         // 먼저 선언한 버튼이 가장 바깥이자 풀 스와이프 대상이다. 삭제를 앞에 둬야
         // 화면에는 `[고정][삭제]` 로 놓이고, 끝까지 밀면 삭제 확인 다이얼로그로 이어진다.
         .swipeActions(edge: .trailing) {
             Button(role: .destructive) { onDelete(link) } label: {
                 Label("삭제", systemImage: "trash")
             }
-            .tint(.red)
+            .linkSwipeTint(.destructive)
 
             Button { onTogglePin(link) } label: {
                 Label(pinActionTitle, systemImage: link.isPinned ? "pin.slash" : "pin.fill")
             }
-            // 미열람 카드 뱃지와 같은 systemOrange(`#FF9500`).
-            .tint(.orange)
+            .linkSwipeTint(.pin)
         }
         .accessibilityAction(named: pinActionTitle) { onTogglePin(link) }
         .accessibilityAction(named: "삭제") { onDelete(link) }
@@ -261,6 +344,35 @@ struct LinkListRow: View {
     // MARK: - Function
 
     private var pinActionTitle: String { link.isPinned ? "고정 해제" : "상단 고정" }
+}
+
+// MARK: - 스와이프 버튼 색
+
+/// 스와이프 버튼의 역할별 색.
+///
+/// 루트 `.tint(GalpiColor.main)` 이 환경을 타고 내려와 `role: .destructive` 의 빨강까지
+/// 덮으므로 스와이프 버튼은 각자 색을 명시해야 한다. 그 우회가 화면마다 복사되면 같은
+/// 동작이 화면별로 다른 색이 되므로 역할 이름 하나로 모은다.
+enum LinkSwipeRole {
+
+    case destructive
+    case pin
+
+    var tint: Color {
+        switch self {
+        case .destructive: GalpiPastel.red.foreground
+        // 목록 행의 고정 글리프와 같은 주황 — 주황은 '상단 고정' 하나만 뜻한다.
+        case .pin: GalpiPastel.orange.foreground
+        }
+    }
+}
+
+extension View {
+
+    /// 스와이프 버튼 색 — 루트 tint 를 역할 색으로 덮는다.
+    func linkSwipeTint(_ role: LinkSwipeRole) -> some View {
+        tint(role.tint)
+    }
 }
 
 // MARK: - 행 동작

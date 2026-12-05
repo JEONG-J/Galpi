@@ -44,7 +44,9 @@ public enum NormalizedURL {
         }
         components.queryItems = kept.isEmpty ? nil : kept
 
-        if components.path.count > 1, components.path.hasSuffix("/") {
+        // 루트의 `/` 도 턴다 — Safari 는 `https://www.apple.com/` 를, 붙여넣기는
+        // `https://apple.com` 을 넘겨 같은 사이트가 두 번 저장됐다.
+        if components.path.hasSuffix("/") {
             components.path.removeLast()
         }
 

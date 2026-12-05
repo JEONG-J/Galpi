@@ -81,12 +81,12 @@ Git Flow + **연속 브랜치 파생** 지원
 
 | PR `[Type]` | 이모지 | 브랜치 | 이슈 제목 접두사 | 라벨 |
 |-------------|--------|--------|------------------|------|
-| `[Feat]` | ✨ | `feat/{이슈번호}` | `✨ Feature: ` | `:sparkles: Feature` |
-| `[Fix]` | 🐛 | `bug/{이슈번호}` | `🐛 Bug: ` | `:bug: Bug` |
-| `[Refactor]` | ♻️ | `refac/{이슈번호}` | `♻️ Refactor: ` | `:hammer: Refactor` |
-| `[Design]` | 💄 | `design/{이슈번호}` | `🎨 Design: ` | `:lipstick: UI` |
-| `[Docs]` | 📄 | `docs/{이슈번호}` | `📄 Docs: ` | `:page_facing_up: Docs` |
-| `[Chore]` | 🔧 | `chore/{이슈번호}` | `🍀 ETC: ` | `:wrench: chore` |
+| `[Feat]` | ✨ | `feat/{이슈번호}` | `✨ Feature: ` | `feature` |
+| `[Fix]` | 🐛 | `bug/{이슈번호}` | `🐛 Bug: ` | `bug` |
+| `[Refactor]` | ♻️ | `refac/{이슈번호}` | `♻️ Refactor: ` | `Refactor` |
+| `[Design]` | 💄 | `design/{이슈번호}` | `🎨 Design: ` | `Design` |
+| `[Docs]` | 📄 | `docs/{이슈번호}` | `📄 Docs: ` | `Docs` |
+| `[Chore]` | 🔧 | `chore/{이슈번호}` | `🍀 ETC: ` | `Chore` |
 | `[Test]` | ✅ | 관련 이슈 타입을 따름 | (전용 템플릿 없음) | (라벨 없음) |
 
 - 배포 PR은 위 형식 대신 배포 브랜치 규칙을 따르고 `🛫 TestFlight` / `🚀 Release` 라벨을 붙인다.
@@ -121,7 +121,7 @@ Git Flow + **연속 브랜치 파생** 지원
 > gh pr create --base develop \
 >   --title "📄 [Docs] 작업 내용 (#1267)" \
 >   --assignee "@me" \
->   --label ":page_facing_up: Docs" \
+>   --label "Docs" \
 >   --body-file /tmp/pr-body.md
 > ```
 >
@@ -137,9 +137,9 @@ Git Flow + **연속 브랜치 파생** 지원
     여러 명이면 콤마로 구분(`--assignee "alice,bob"`).
   - **라벨**: 제목의 `[Type]` 에 대응하는 값 — 위 「PR 제목 형식」 표의 `라벨` 열을 그대로 쓴다.
     여러 성격이 섞이면 `--label` 을 반복해 복수 지정한다.
-  - 라벨 이름은 `gh label list` 출력 문자열(`:page_facing_up: Docs` 처럼 이모지 코드 포함)과
+  - 라벨 이름은 `gh label list` 출력 문자열(`feature`·`Docs` 처럼 대소문자까지)과
     **정확히 일치**해야 한다. 틀리면 `gh pr create` 자체가 실패한다.
-  - 이미 만든 PR 에 누락됐다면: `gh pr edit <번호> --add-assignee "@me" --add-label ":page_facing_up: Docs"`
+  - 이미 만든 PR 에 누락됐다면: `gh pr edit <번호> --add-assignee "@me" --add-label "Docs"`
 - 최소 1인 Approve 필수
 - main/develop 직접 푸시 금지
 - Squash and Merge 사용
@@ -155,12 +155,12 @@ Git Flow + **연속 브랜치 파생** 지원
 
 | 템플릿 | 제목 접두사 | 라벨 | 이슈 Type |
 |--------|------------|------|-----------|
-| 버그 수정 | `🐛 Bug: ` | `:bug: Bug` | `Bug` |
-| 기능 추가 | `✨ Feature: ` | `:sparkles: Feature` | `Feature` |
-| 디자인 반영 | `🎨 Design: ` | `:lipstick: UI` | `Task` |
-| 리팩토링 | `♻️ Refactor: ` | `:hammer: Refactor` | `Task` |
-| 문서 작업 | `📄 Docs: ` | `:page_facing_up: Docs` | `Task` |
-| 기타 작업 | `🍀 ETC: ` | `:wrench: chore` | `Task` |
+| 버그 수정 | `🐛 Bug: ` | `bug` | `Bug` |
+| 기능 추가 | `✨ Feature: ` | `feature` | `Feature` |
+| 디자인 반영 | `🎨 Design: ` | `Design` | `Task` |
+| 리팩토링 | `♻️ Refactor: ` | `Refactor` | `Task` |
+| 문서 작업 | `📄 Docs: ` | `Docs` | `Task` |
+| 기타 작업 | `🍀 ETC: ` | `Chore` | `Task` |
 
 ### Type / Priority / Projects
 
