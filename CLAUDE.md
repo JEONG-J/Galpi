@@ -5,18 +5,16 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > **구조 안내**: 이 파일은 **핵심 요약 + 절대 규칙 + 레퍼런스 인덱스**만 담는 허브입니다.
 > 주제별 상세 내용은 `docs/claude/` 로 분리되어 있으며, **필요할 때 해당 파일을 `Read` 로 열어** 참고합니다.
 > (컨텍스트 절약을 위해 `@import` 로 전체를 인라인하지 않습니다.)
->
-> **남은 치환**: 아래 `{{ }}` 자리를 실제 값으로 채우고, 이 안내 블록은 지웁니다.
-> 치환 대상 전체 목록은 `TEMPLATE_SETUP.md` 참고. (번들 ID 는 `com.app.galpi` 로 확정됨 — #19)
 
 ## Project Overview
 
-**갈피 (Galpi)** — SwiftUI + iOS {{최소 지원 버전}}+
+**갈피 (Galpi)** — SwiftUI + iOS 26.0+
 
-- **App Statement**: "{{한 줄 슬로건}}"
-- **목적**: {{해결하려는 문제}}
-- **주요 모듈**: {{인증/홈/…}}
-- **현재 버전**: {{x.y.z}}
+- **App Statement**: "저장한 건 다시 돌아온다."
+- **목적**: 저장은 1초면 끝나지만, 저장한 것을 다시 펼쳐 보는 일은 어느 앱도 책임지지 않는다 — 그 일을 갈피가 맡는다
+- **주요 모듈**: Features `LinkBox` · `Settings` / 앱·확장 `Galpi` · `GalpiShare`(ShareExtension) /
+  Core `GalpiKit` · `GalpiDesignSystem`
+- **현재 버전**: 1.0.1 (`Galpi/Tuist/ProjectDescriptionHelpers/Settings+Recommended.swift` 의 `MARKETING_VERSION`)
 
 ## 아키텍처 한눈에
 
@@ -24,11 +22,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ```
 View ←→ ViewModel(@Observable) → UseCase(Protocol) → Repository → DataSource
-                                    ↑  DIContainer가 Protocol 구현체 주입
+                                    ↑  GalpiUseCases(@MainActor)가 구현체를 직접 조립해 주입
 ```
 
 - **Presentation → Domain → Data** 단방향. 상위는 하위의 Protocol에만 의존 (DIP)
-- **Router**: AppRouter(모듈 간/딥링크) + Feature Router(내부 화면). Tab별 독립 `NavigationStack`
+- **내비게이션**: Router 타입 없음. `RootView` 의 `TabView` + 탭별 독립 `NavigationStack(path: [LinkRoute])`.
+  딥링크(`GalpiDeepLink`)는 `RootView` 가 받아 홈 탭의 `path` 로 넘긴다
 - 상세: `docs/claude/architecture.md`
 
 ## 절대 규칙 (항상 적용)
@@ -81,9 +80,11 @@ View ←→ ViewModel(@Observable) → UseCase(Protocol) → Repository → Data
 
 ## 에러 처리 (요약)
 
-- **Loadable** (`.idle/.loading/.loaded/.failed`): 화면 내 인라인 상태 (리스트 로딩, 도메인 에러, 검증 실패)
-- **ErrorHandler**: 흐름 중단형 전역 Alert (세션 만료, 권한, 네트워크 오류)
-- **AlertPrompt**: 확인/취소 다이얼로그 (파괴적 작업, 분기점) — `.alertPrompt(item:)`
+- 공용 에러 타입(Loadable·ErrorHandler 등)은 없다 — 화면마다 SwiftUI 기본 모디파이어로 처리
+- **조회 실패**: `try?` + 기본값(빈 목록·0)으로 폴백
+- **쓰기 실패**: ViewModel 의 `String?` 에 사유(`FolderFailureMessage.text(for:)`)를 남겨 저장 시트는 인라인
+  `FolderFailureNotice`, 그 외는 `.alert` 로 표시
+- **확인 다이얼로그**: 파괴적 작업은 `.confirmationDialog` + `role: .destructive`
 - 상세: `docs/claude/architecture.md`
 
 ## 빌드 명령 (요약)
@@ -106,9 +107,9 @@ cd Galpi && make doctor     # 환경 진단
 | 주제 | 문서 | 언제 읽나 |
 |------|------|----------|
 | 빌드 & Tuist 모듈 구조 | `docs/claude/build-and-modules.md` | 모듈 추가, 빌드 설정, 의존성 |
-| 아키텍처 / Observation / 에러 | `docs/claude/architecture.md` | ViewModel·UseCase·에러 처리 작업 |
-| Network Router (Moya) | `docs/claude/network-router.md` | API 엔드포인트/DTO 추가 |
-| Response DTO 디코딩 | `docs/claude/response-dto-decoding.md` | Response DTO 작성/수정 |
+| 아키텍처 / Observation / 에러 | `docs/claude/architecture.md` | ViewModel·UseCase·내비게이션·에러 처리 작업 |
+| Network Router (Moya) | `docs/claude/network-router.md` | 서버 없음 — 현재 미사용(서버 연동 도입 시) |
+| Response DTO 디코딩 | `docs/claude/response-dto-decoding.md` | 서버 없음 — 현재 미사용(서버 연동 도입 시) |
 | 디자인 시스템 & 성능 | `docs/claude/design-system.md` | UI/토큰/Glass/렌더링 최적화 |
 | 코딩 스타일 & 네이밍 | `docs/claude/coding-style.md` | 네이밍 판단이 필요할 때 |
 | Git Workflow | `docs/claude/git-workflow.md` | 브랜치/커밋/PR/이슈(템플릿·Type·Priority)/배포 |
@@ -139,12 +140,9 @@ Apple 프레임워크 API — 신규 Apple API를 다룰 때:
   `docs/specs/`·`docs/plans/` 로 옮기면서 위 명명 규칙에 맞게 개명한다.
 - 코드 레벨 규약(아키텍처·코딩 스타일·빌드)은 `docs/claude/` 에 그대로 있다.
 
-백엔드(서버) — API 연동·서버 상태 확인이 필요할 때:
+데이터 저장 — 서버가 없다:
 
-| 대상 | 위치 | 언제 참고하나 |
-|------|------|--------------|
-| 서버 레포 | {{서버 레포 URL}} | API 엔드포인트·요청/응답 스펙 확인, 서버 구현/배포 상태 점검, iOS DTO와 실제 응답이 어긋날 때 원인 추적 |
-
-- 조회 수단: `gh` CLI(`gh api repos/JEONG-J/{{서버레포}}/contents/...`) 또는 `WebFetch`.
-- **읽기 전용으로만 사용** — 서버 레포에 커밋·PR·이슈를 만들지 않는다(메인테이너가 명시적으로 지시한 경우 제외).
-- 스펙 추측 금지: 필드명·타입·nullable 여부는 서버의 컨트롤러/DTO 실제 코드로 확인한 뒤 iOS Response DTO에 반영한다(절대 규칙 #2·#3과 함께 적용).
+- 저장은 SwiftData + CloudKit(private DB `iCloud.com.app.galpi`) 미러링이 전부다. 외부 패키지 의존성도 없다
+  (`Galpi/Tuist/Package.swift`).
+- 앱·공유 확장이 같은 App Group(`group.com.app.galpi`) 스토어 파일을 연다 — 컨테이너 팩토리는
+  `Galpi/Core/GalpiKit/Sources/Data/GalpiModelContainer.swift`.

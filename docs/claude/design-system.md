@@ -7,6 +7,24 @@
 
 - 작성자: 제옹(euijjang97)
 
+> 갈피의 실제 토큰 원본은 `Galpi/Core/DesignSystem/Sources/GalpiTheme.swift`·`GalpiComponents.swift` 다.
+> 아래 `DefaultConstant`·Pretendard 절은 템플릿 잔재라 갈피 코드 근거로 쓰지 않는다.
+
+## 갈피 홈 B안 토큰 (2026-12-05, `docs/specs/앱개선_시선 끄는 디자인_설계.md` §3 B안)
+
+| 토큰 | 값 | 규칙 |
+|------|----|------|
+| `GalpiColor.heroWashTop` · `heroWashMiddle` | `#DCE6FF` · `#EAF0FF` | 홈 히어로 워시 전용. 워시 위 글자는 `text`·`main` 만(`textSecondary` 4.06:1 금지) |
+| `GalpiColor.returnAccent` | 라이트 `#E2513C` · 다크 `#FF7A66` | **'돌아온 갈피' 순간 전용** — 홈 히어로 리본과 미열람 카드 점 표식에만. 버튼·탭·링크·진행 막대·폴더 색에는 쓰지 않는다. 글자색 금지(흰 위 3.83:1), 채움으로만 |
+| `GalpiPastel.wash` | 원색 24% 혼합(= `2 × background − 1`) | 썸네일 띠 사선 그라데이션 끝점. 전경 대비 ≥3:1 테스트로 고정 |
+| `GalpiShadow.tinted(_:)` | `pastel.foreground` 18% · blur 20 · y 8 | 홈 미열람 캐러셀 카드 |
+| `GalpiMotion.lively` | `.spring(duration: 0.45, bounce: 0.2)` | 홈 첫 진입(세션당 1회)·저장 꽂힘 전용. 반복 모션 금지 |
+
+- 반경: 홈 미열람 캐러셀 카드는 `GalpiRadius.prominent`(20). 새 반경 단계는 만들지 않는다.
+- 막대·띠는 끝을 둥글게 — 진행 막대는 트랙·채움 모두 캡슐(채움 최소 폭 = 막대 높이),
+  카드 썸네일 띠는 카드 반경으로 클립한다.
+- `GalpiSectionHeader` 제목은 21 bold(`.title2`).
+
 ## 레이아웃 상수 (`DefaultConstant`)
 
 | 상수 | 값 | 용도 |
