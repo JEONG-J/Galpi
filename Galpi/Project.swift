@@ -24,8 +24,10 @@ let project = Project(
                     "LSApplicationCategoryType": "public.app-category.productivity",
                     "CFBundleShortVersionString": "$(MARKETING_VERSION)",
                     "CFBundleVersion": "$(CURRENT_PROJECT_VERSION)",
+                    // 첫 프레임은 파란 스플래시다. 비워 두면 그 앞이 흰 화면으로 깜빡인다 —
+                    // 스플래시 그라디언트의 화면 한가운데 색으로 이어 붙인다.
                     "UILaunchScreen": [
-                        "UIColorName": "",
+                        "UIColorName": "LaunchBackground",
                         "UIImageName": "",
                     ],
                     // 위젯·알림 딥링크 (`galpi://unread`, `galpi://link/{id}`) — 설계 문서 §7-③·④
@@ -56,6 +58,8 @@ let project = Project(
                 // 스플래시 리본 — 아이콘 포그라운드와 같은 그림. `.icon` 번들은 actool 이
                 // 컴파일해 버려 안의 png 를 런타임에 못 읽으므로 따로 한 벌 둔다.
                 "Galpi/Resources/SplashRibbon.png",
+                // 런치 스크린 배경색(`LaunchBackground`) — Info.plist 는 카탈로그 색 이름만 받는다.
+                "Galpi/Resources/Assets.xcassets",
             ],
             buildableFolders: [
                 "Galpi/Sources",
@@ -113,10 +117,16 @@ let project = Project(
                                 "NSExtensionActivationSupportsWebPageWithMaxCount": 1,
                                 "NSExtensionActivationSupportsText": true,
                             ],
+                            // Safari 공유 때 렌더된 본문을 받아 요약 근거로 쓴다(확장자 없이 적는다).
+                            // 다른 앱의 공유에는 돌지 않아 그때는 URL 만 온다.
+                            "NSExtensionJavaScriptPreprocessingFile": "GalpiSharePreprocessing",
                         ],
                     ],
                 ]
             ),
+            resources: [
+                "Galpi/ShareExtension/Resources/GalpiSharePreprocessing.js",
+            ],
             buildableFolders: [
                 "Galpi/ShareExtension/Sources",
             ],

@@ -32,20 +32,20 @@ struct LinkSearchMatchTests {
     @Test("태그는 대소문자를 가리지 않는다")
     func tagMatchIgnoresCase() {
         let target = link(tagNames: ["SwiftUI"])
-        #expect(linkMatches(target, keyword: "swiftui"))
-        #expect(linkMatches(target, keyword: "SWIFTUI"))
+        #expect(target.matches(keyword: "swiftui"))
+        #expect(target.matches(keyword: "SWIFTUI"))
     }
 
     @Test("제목·주소·메모·요약도 대소문자를 가리지 않는다")
     func textFieldsIgnoreCase() {
-        #expect(linkMatches(link(title: "WWDC 정리"), keyword: "wwdc"))
-        #expect(linkMatches(link(urlString: "https://Apple.com"), keyword: "apple"))
-        #expect(linkMatches(link(memo: "Later 읽기"), keyword: "later"))
-        #expect(linkMatches(link(summary: "Observation 매크로"), keyword: "observation"))
+        #expect(link(title: "WWDC 정리").matches(keyword: "wwdc"))
+        #expect(link(urlString: "https://Apple.com").matches(keyword: "apple"))
+        #expect(link(memo: "Later 읽기").matches(keyword: "later"))
+        #expect(link(summary: "Observation 매크로").matches(keyword: "observation"))
     }
 
     @Test("어디에도 없으면 안 걸린다")
     func noMatchWhenKeywordIsAbsent() {
-        #expect(!linkMatches(link(title: "갈피", tagNames: ["독서"]), keyword: "swift"))
+        #expect(!link(title: "갈피", tagNames: ["독서"]).matches(keyword: "swift"))
     }
 }

@@ -60,6 +60,21 @@ public final class Folder {
     }
 
     public var linkCount: Int { links?.count ?? 0 }
+
+    /// 이름 중복 판정용 비교 키. 표시 이름은 사용자가 쓴 대로 두고 비교만 정규화한다.
+    ///
+    /// 앞뒤 공백을 털고, 안쪽 연속 공백을 하나로 줄이고, 한글 조합형(NFD)을 완성형(NFC)으로
+    /// 맞춘 뒤 소문자화한다. NFD 보정이 필요한 이유는 macOS·iCloud 를 거친 입력이 같은 글자를
+    /// 다르게 들고 올 수 있기 때문이다.
+    ///
+    /// 발음 구별 기호는 일부러 구분한다(`café` != `cafe`) — 한국어 앱에서 얻는 이득이 없고,
+    /// 서로 다른 이름을 못 만들게 막는 부작용이 더 크다.
+    public static func nameKey(_ raw: String) -> String {
+        raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
+            .precomposedStringWithCanonicalMapping
+            .localizedLowercase
+    }
 }
 
 /// 폴더 색 선택지 — 디자인 명세 §2 의 시스템 12색과, 사용자가 직접 고른 커스텀 색.

@@ -5,6 +5,7 @@
 //  Created by euijjang97 on 12/3/26.
 //
 
+import Foundation
 import Testing
 
 @testable import LinkBoxPresentation
@@ -38,5 +39,26 @@ struct ClipboardLinkTests {
         #expect(savableClipboardURLString(nil) == nil)
         #expect(savableClipboardURLString("   ") == nil)
         #expect(savableClipboardURLString("저장할 링크 없음") == nil)
+    }
+
+    @Test("URL 표현이 없거나 못 쓰면 문자열 표현으로 받는다")
+    func fallsBackToStringRepresentation() {
+        #expect(
+            savableClipboardURLString(url: nil, string: "https://example.com/a")
+                == "https://example.com/a"
+        )
+        #expect(
+            savableClipboardURLString(
+                url: URL(string: "mailto:me@example.com"),
+                string: "https://example.com/b"
+            ) == "https://example.com/b"
+        )
+        #expect(
+            savableClipboardURLString(
+                url: URL(string: "https://example.com/url"),
+                string: "https://example.com/string"
+            ) == "https://example.com/url"
+        )
+        #expect(savableClipboardURLString(url: nil, string: nil) == nil)
     }
 }

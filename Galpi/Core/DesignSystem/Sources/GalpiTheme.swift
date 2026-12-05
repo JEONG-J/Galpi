@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import UIKit
 
 /// 시안(`Galpi.pen`)의 디자인 변수를 그대로 옮긴 색 토큰.
 ///
@@ -25,10 +26,19 @@ public enum GalpiColor {
     public static let thumbnail = Color(rgba: 0xE8EDF6FF)
     /// `$text` — 본문.
     public static let text = Color(rgba: 0x1C1C1EFF)
-    /// `$text2` — 메타.
-    public static let textSecondary = Color(rgba: 0x3C3C4399)
-    /// `$text3` — 보조·셰브론.
-    public static let textTertiary = Color(rgba: 0x3C3C4366)
+    /// `$text2` — 메타·캡션·사용자가 읽는 값.
+    ///
+    /// 알파를 얹지 않는다 — 같은 토큰이 `surface`(흰색)와 `background` 위에서 다른 대비를
+    /// 내기 때문이다. 불투명 값으로 못 박아 최악값이 `background` 위 4.65:1 로 확정된다.
+    /// 다만 그 둘 위에서만 보장된다 — `aiBox`·`tint` 위 글자는 `text` 나 `main` 을 쓴다.
+    public static let textSecondary = Color(rgba: 0x6E6E73FF)
+    /// `$text3` — **장식 전용**(셰브론·구분 점·비활성 글리프).
+    ///
+    /// 흰 배경 위 3.44:1 로 글자에는 모자란다. 사용자가 읽어야 하는 값은 `textSecondary`.
+    /// '대비 증가'를 켜면 `textSecondary` 로 올라간다 — 장식이어도 길잡이 글리프가 흐려지지 않게.
+    public static let textTertiary = Color(uiColor: UIColor { traits in
+        UIColor(traits.accessibilityContrast == .high ? textSecondary : Color(rgba: 0x8A8A8FFF))
+    })
     /// `$sep` — 구분선.
     public static let separator = Color(rgba: 0x3C3C434A)
     /// `$tint` — 선택된 칩·탭 채움.
@@ -37,9 +47,68 @@ public enum GalpiColor {
     public static let aiBox = Color(rgba: 0x2E5AE514)
     /// `$dash` — "새 폴더" 점선 테두리·파비콘 자리.
     public static let dash = Color(rgba: 0xB9C6EAFF)
+    /// 파괴적 액션 문구 — 흰 글자와 5.62:1. 뜻은 '삭제·파괴' 하나다.
+    public static let danger = Color(rgba: 0xC62828FF)
 
     /// 썸네일 자리에 얹는 글리프 색. 시안에 변수로는 없고 리터럴로 반복된다.
     public static let glyph = Color(rgba: 0x9AA8CCFF)
+
+    /// 홈 히어로 워시의 시작색. 이 위 글자는 `text`(13.62:1)·`main`(4.53:1)만 쓴다 —
+    /// `textSecondary` 는 4.06:1 로 모자란다. 이보다 진하게 바꾸면 `main` 이 4.5 아래로 내려간다.
+    public static let heroWashTop = Color(rgba: 0xDCE6FFFF)
+    /// 히어로 워시 0.55 지점 — `heroWashTop` 에서 `background` 로 넘어가는 중간 스톱.
+    public static let heroWashMiddle = Color(rgba: 0xEAF0FFFF)
+    /// **'돌아온 갈피' 전용** 코랄 — 히어로의 리본 표식과 미열람 카드의 점 표식에만 쓴다.
+    ///
+    /// 버튼·탭·링크·진행 막대·폴더 색에는 쓰지 않는다. 글자색이 아니라 채움 전용이다 —
+    /// 흰 위 3.83:1·`heroWashTop` 위 3.07:1(라이트), `#1C1C1E` 위 6.67:1(다크)로
+    /// 그래픽 기준 3:1 만 넘긴다.
+    /// 색조 8°로 폴더 `red`(0°·`#C62828`)보다 밝고 `orange`(32°·`#A35800`)와 떨어져 있다.
+    public static let returnAccent = Color(uiColor: UIColor { traits in
+        UIColor(traits.userInterfaceStyle == .dark
+            ? Color(rgba: 0xFF7A66FF)
+            : Color(rgba: 0xE2513CFF))
+    })
+}
+
+/// 코너 반경 — 요소의 패딩과 폭에서 나온 3단계. 네 번째 값은 만들지 않는다.
+///
+/// 칩·주요 버튼·인라인 pill 은 `.capsule` 을 쓰고, 스퀘어클 배지와 46pt 이하 썸네일은
+/// `floor(size / 3)`, 스마트 리스트처럼 개수를 세는 원형 배지는 `size / 2` 를 직접 쓴다 —
+/// 크기에서 바로 나오는 값이라 토큰으로 묶지 않는다.
+public enum GalpiRadius {
+
+    // MARK: - Property
+
+    /// 그리드 셀·소형 컨테이너 — 패딩 8~10.
+    public static let compact: CGFloat = 12
+    /// 2열 카드·카드와 시트 안의 블록 — 패딩 12~14.
+    public static let card: CGFloat = 16
+    /// 화면 폭을 통째로 쓰는 1열 카드·전폭 미디어, 홈 미열람 캐러셀 카드 — 패딩 16~18.
+    /// 캐러셀 카드는 홈의 주인공이라 폭과 상관없이 이 값을 쓴다.
+    public static let prominent: CGFloat = 20
+    /// 시트 표면 — 시스템 표면이라 3단계 밖에 둔다.
+    public static let sheet: CGFloat = 38
+}
+
+/// 프로필 마스코트 일러스트의 색.
+///
+/// 시맨틱 UI 색과 한 네임스페이스에 두면 다른 화면에서 일러스트 색을 가져다 쓰게 되므로
+/// `GalpiColor` 와 분리한다. 값은 시안(`Galpi.pen` Mascot 노드)의 스톱 그대로다.
+public enum GalpiMascot {
+
+    // MARK: - Property
+
+    /// 몸통 그라데이션 — 위.
+    public static let gradientTop = Color(rgba: 0x7DA0F7FF)
+    /// 몸통 그라데이션 — 가운데.
+    public static let gradientMiddle = Color(rgba: 0x3D63E8FF)
+    /// 몸통 그라데이션 — 아래.
+    public static let gradientBottom = Color(rgba: 0x1E3FBEFF)
+    /// 볼 — `#FF9FC7` 를 60% 로.
+    public static let blush = Color(rgba: 0xFF9FC799)
+    /// 반짝임 — `#FFFFFF` 를 90% 로.
+    public static let highlight = Color(rgba: 0xFFFFFFE6)
 }
 
 /// 시안의 텍스트 스타일을 Dynamic Type 배율에 얹는 모디파이어.
@@ -100,6 +169,10 @@ public struct GalpiShadow: Sendable {
     public static let card = GalpiShadow(color: Color(rgba: 0x2E5AE50D), blur: 10, y: 2)
     /// 태그 칩 — blur6 `#2E5AE50D` (0,1)
     public static let chip = GalpiShadow(color: Color(rgba: 0x2E5AE50D), blur: 6, y: 1)
+    /// 미열람 캐러셀 카드 — 폴더 전경색 18% · blur20 (0,8). 주황 폴더 카드는 주황빛 그림자를 받는다.
+    public static func tinted(_ pastel: GalpiPastel) -> GalpiShadow {
+        GalpiShadow(color: pastel.foreground.opacity(0.18), blur: 20, y: 8)
+    }
     /// 프로필 카드 — blur14 `#2E5AE514` (0,3)
     public static let profileCard = GalpiShadow(color: Color(rgba: 0x2E5AE514), blur: 14, y: 3)
     /// 마스코트 — blur12 `#2E5AE53D` (0,4)
@@ -114,6 +187,15 @@ public extension View {
     func galpiShadow(_ shadow: GalpiShadow) -> some View {
         self.shadow(color: shadow.color, radius: shadow.blur / 2, x: 0, y: shadow.y)
     }
+}
+
+/// 모션 토큰 — 앱의 움직임은 저장·열람이라는 실제 상태 변화와 홈 첫 진입 1회에만 붙는다.
+/// 계속 도는(반복) 모션은 두지 않는다.
+public enum GalpiMotion {
+    /// 저장·열람처럼 상태가 실제로 바뀔 때만 쓴다. 장식 전환에는 쓰지 않는다.
+    public static let stateChange = Animation.spring(duration: 0.3, bounce: 0)
+    /// 홈 첫 진입(세션당 1회)과 저장된 카드가 꽂히는 순간 전용. 누름·상태 전환은 `stateChange`.
+    public static let lively = Animation.spring(duration: 0.45, bounce: 0.2)
 }
 
 public extension Color {
@@ -146,7 +228,7 @@ public extension Color {
 ///
 /// 시안 12색의 배경은 "전경색을 흰색과 12% 로 섞은 것"이다 — `#2E5AE5` → `#E8EDFC`,
 /// `#FF3B30` → `#FFE8E6` 가 모두 이 비율로 재현된다. 커스텀 색도 같은 규칙을 쓴다.
-/// 다만 노란색처럼 밝은 색을 고르면 아이콘이 배경에 묻히므로, 대비가 3:1(WCAG 큰 텍스트
+/// 다만 노란색처럼 밝은 색을 고르면 아이콘이 배경에 묻히므로, 대비가 4.5:1(WCAG 본문
 /// 기준)을 넘을 때까지 전경을 어둡게 죈다. 배경은 고른 색 그대로 두어 색감을 지킨다.
 enum GalpiPastelDerivation {
 
@@ -154,8 +236,11 @@ enum GalpiPastelDerivation {
 
     /// 배경에 남는 원색 비율 — 시안 12색 표를 역산한 값.
     private static let backgroundTint = 0.12
-    /// 배지 아이콘이 배경 위에서 읽히는 최소 대비.
-    private static let minimumContrast = 3.0
+    /// 전경이 배경 위에서 읽히는 최소 대비.
+    ///
+    /// `GalpiPastel.foreground` 는 아이콘 전용이 아니라 배지 글자·스와이프 버튼 채움에도
+    /// 쓰인다. 12pt bold 는 WCAG 의 큰 텍스트가 아니라 본문 기준(4.5)을 따라야 한다.
+    private static let minimumContrast = 4.5
     /// 대비가 모자랄 때 전경을 한 번에 죄는 비율.
     private static let darkenStep = 0.85
 
@@ -180,6 +265,14 @@ enum GalpiPastelDerivation {
             Double((value >> 8) & 0xFF) / 255,
             Double(value & 0xFF) / 255,
         ]
+    }
+
+    /// 썸네일 띠 그라데이션 끝점(wash) — 원색을 흰색과 24% 로 섞은 값.
+    ///
+    /// 배경이 원색 12% 이므로 24% 는 `2 × 배경 − 1` 로 배경에서 바로 나온다. 원색이 없는 시안
+    /// 13색도 배경 하나로 같은 규칙을 탄다.
+    static func washComponents(background: [Double]) -> [Double] {
+        background.map { min(max($0 * 2 - 1, 0), 1) }
     }
 
     /// 고른 색을 흰색 쪽으로 밀어 만든 연한 배경.

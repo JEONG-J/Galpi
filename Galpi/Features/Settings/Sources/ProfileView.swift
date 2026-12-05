@@ -19,8 +19,13 @@ fileprivate enum Constants {
     /// 배지와 라벨 사이 간격 — 구분선이 배지 오른쪽에서 시작하도록 inset 계산에도 쓴다.
     static let badgeSpacing: CGFloat = 11
 
-    /// 섹션 헤더 좌우 여백 — 시안의 16pt 를 그대로 쓴다.
-    static let headerHorizontalInset: CGFloat = 16
+    /// 주간 차트 막대 폭 — 배율이 얹히고 상한에서 멈춘다. 글자가 아니라 도형이라
+    /// 끝까지 키우면 7칸이 카드 폭을 넘는다.
+    static let chartBarWidth: CGFloat = 22
+    static let chartBarWidthLimit: CGFloat = 35
+
+    /// 0건인 날의 흔적 막대. 배율을 얹지 않는다 — 1건인 날보다 늘 낮아야 구분된다.
+    static let emptyBarHeight: CGFloat = 3
 }
 
 @MainActor
@@ -192,7 +197,7 @@ public struct ProfileView: View {
 
     private var profileCard: some View {
         VStack(spacing: 15) {
-            GalpiMascot()
+            GalpiMascotIllustration()
 
             VStack(spacing: 4) {
                 Text(viewModel.settings.nickname)
@@ -213,7 +218,7 @@ public struct ProfileView: View {
         }
         .padding(18)
         .frame(maxWidth: .infinity)
-        .galpiCard(cornerRadius: 22, shadow: .profileCard)
+        .galpiCard(shadow: .profileCard)
     }
 
     private func statColumn(_ value: String, _ label: String) -> some View {
@@ -226,6 +231,9 @@ public struct ProfileView: View {
                 .foregroundStyle(GalpiColor.textSecondary)
         }
         .frame(maxWidth: .infinity)
+        // 숫자와 라벨이 "24, 저장" 으로 끊겨 읽히지 않게 한 덩어리로 묶는다.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(label) \(value)")
     }
 
     // MARK: - Weekly
@@ -245,13 +253,15 @@ public struct ProfileView: View {
 
     private var weeklyChartCard: some View {
         VStack(alignment: .leading, spacing: 12) {
+            // 지표 카드는 숫자가 주인공이다 — 제목을 보조 레이블 규격으로 낮춰야
+            // 19pt 값이 시선을 먼저 받는다. 홈의 '이번 주 소비율' 카드와 같은 조판이다.
             HStack {
                 Text("주간 리포트")
-                    .galpiFont(15, .bold)
-                    .foregroundStyle(GalpiColor.text)
+                    .galpiFont(13, .semibold)
+                    .foregroundStyle(GalpiColor.textSecondary)
                 Spacer()
                 Text("\(viewModel.consumptionPercent)%")
-                    .galpiFont(16, .bold)
+                    .galpiFont(19, .bold, relativeTo: .title3)
                     .foregroundStyle(GalpiColor.main)
             }
 
@@ -262,7 +272,12 @@ public struct ProfileView: View {
             WeeklyReadChart(counts: viewModel.report?.dailyReadCounts ?? [])
         }
         .padding(16)
-        .galpiCard(cornerRadius: 22, shadow: .card)
+        .galpiCard()
+        // 홈의 '이번 주 소비율' 카드와 같은 조합 — 막대 7개가 개별로 읽히지 않는다.
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(
+            "주간 리포트 \(viewModel.consumptionPercent)퍼센트. \(viewModel.weeklySummary)"
+        )
     }
 
     // MARK: - Settings
@@ -322,26 +337,20 @@ public struct ProfileView: View {
             } label: {
                 SettingsLabel(
                     symbol: "trash.fill", pastel: .red, label: "모든 데이터 삭제",
-                    labelColor: GalpiPastel.red.foreground
+                    labelColor: GalpiColor.danger
                 )
             }
             .disabled(viewModel.isErasing)
             .settingsRow()
         } header: {
-            Text("환경설정")
-                .galpiFont(17, .bold, relativeTo: .headline)
-                .foregroundStyle(GalpiColor.text)
+            GalpiSectionHeader("환경설정")
                 .textCase(nil)
-                .listRowInsets(
-                    EdgeInsets(
-                        top: 0, leading: Constants.headerHorizontalInset,
-                        bottom: 8, trailing: Constants.headerHorizontalInset
-                    )
-                )
+                // 좌우는 섹션 인셋에만 맡긴다 — 홈·검색 헤더와 같은 기준이다.
+                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
         } footer: {
             Text(footerText)
                 .galpiFont(12, .medium)
-                .foregroundStyle(GalpiColor.textTertiary)
+                .foregroundStyle(GalpiColor.textSecondary)
                 .frame(maxWidth: .infinity, alignment: .center)
                 .padding(.top, 12)
         }
@@ -410,16 +419,20 @@ private struct SettingsRow: View {
     var body: some View {
         LabeledContent {
             HStack(spacing: 6) {
+                // 리마인드 시각·동기화 상태·기본 폴더는 사용자가 읽어야 하는 값이다 —
+                // 장식 색(`textTertiary`)과 캡션 크기에서 한 단계 올린다.
                 if let value {
+                    // 줄을 자르지 않는다 — 긴 폴더 이름도 줄을 늘려 끝까지 보인다.
                     Text(value)
-                        .galpiFont(12, .medium)
-                        .foregroundStyle(GalpiColor.textTertiary)
-                        .lineLimit(1)
+                        .galpiFont(13, .medium)
+                        .foregroundStyle(GalpiColor.textSecondary)
+                        .multilineTextAlignment(.trailing)
                 }
 
+                // 셰브론은 장식이라 `textTertiary` 그대로 두고 배율만 얹는다.
                 if showsChevron {
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 13, weight: .semibold))
+                        .galpiFont(13, .semibold)
                         .foregroundStyle(GalpiColor.textTertiary)
                         .accessibilityHidden(true)
                 }
@@ -433,24 +446,49 @@ private struct SettingsRow: View {
 /// 설정 행의 왼쪽 — 토글 행도 같은 모양을 써야 배지 위치가 어긋나지 않는다.
 private struct SettingsLabel: View {
 
+    // MARK: - Property
+
     let symbol: String
     let pastel: GalpiPastel
     let label: String
 
-    /// 파괴적인 행만 배지 색을 글자에도 그대로 쓴다.
+    /// 파괴적인 행만 글자색을 바꾼다.
     var labelColor: Color = GalpiColor.text
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    // MARK: - Body
+
     var body: some View {
-        Label {
-            Text(label)
-                .galpiFont(14, .medium)
-                .foregroundStyle(labelColor)
-        } icon: {
-            GalpiIconBadge(
-                symbol: symbol, pastel: pastel,
-                size: Constants.badgeSize, cornerRadius: 9, iconSize: 14
-            )
+        // 접근성 글자 크기에서 리스트의 `Label` 은 배지 높이를 행 높이에 넣지 않아, 감긴 라벨과
+        // 아래 값이 배지 밑으로 겹쳐 그려진다. 배지를 위에, 글자를 아래에 따로 쌓는다.
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: Constants.badgeSpacing) {
+                badge
+                title
+            }
+        } else {
+            Label {
+                title
+            } icon: {
+                badge
+            }
         }
+    }
+
+    // MARK: - Function
+
+    private var title: some View {
+        Text(label)
+            .galpiFont(14, .medium)
+            .foregroundStyle(labelColor)
+    }
+
+    private var badge: some View {
+        GalpiIconBadge(
+            symbol: symbol, pastel: pastel,
+            size: Constants.badgeSize, cornerRadius: 9, iconSize: 14
+        )
     }
 }
 
@@ -481,7 +519,7 @@ private struct SettingsRowModifier: ViewModifier {
 }
 
 /// 주간 읽기 막대 — 시안 ③ 92h · 7칸.
-private struct WeeklyReadChart: View {
+struct WeeklyReadChart: View {
 
     // MARK: - Property
 
@@ -494,6 +532,7 @@ private struct WeeklyReadChart: View {
     @ScaledMetric(relativeTo: .body) private var chartHeight: CGFloat = 92
     @ScaledMetric(relativeTo: .body) private var maxBarHeight: CGFloat = 64
     @ScaledMetric(relativeTo: .body) private var minBarHeight: CGFloat = 6
+    @ScaledMetric(relativeTo: .body) private var barWidth = Constants.chartBarWidth
 
     private var normalized: [Int] {
         counts.count == 7 ? counts : Array(repeating: 0, count: 7)
@@ -507,10 +546,13 @@ private struct WeeklyReadChart: View {
                 VStack(spacing: 6) {
                     RoundedRectangle(cornerRadius: 5)
                         .fill(count > 0 ? GalpiColor.main : GalpiColor.thumbnail)
-                        .frame(width: 22, height: height(for: count))
+                        .frame(
+                            width: min(barWidth, Constants.chartBarWidthLimit),
+                            height: height(for: count)
+                        )
                     Text(Self.dayLabels[index])
                         .galpiFont(12, .medium)
-                        .foregroundStyle(GalpiColor.textTertiary)
+                        .foregroundStyle(GalpiColor.textSecondary)
                 }
                 .frame(maxWidth: .infinity)
                 .accessibilityElement(children: .ignore)
@@ -523,75 +565,25 @@ private struct WeeklyReadChart: View {
     // MARK: - Function
 
     private func height(for count: Int) -> CGFloat {
-        let peak = normalized.max() ?? 0
-        guard peak > 0, count > 0 else { return minBarHeight }
+        Self.barHeight(
+            count: count,
+            peak: normalized.max() ?? 0,
+            minimum: minBarHeight,
+            maximum: maxBarHeight
+        )
+    }
+
+    /// 0건인 날이 `minimum` 으로 그려지면 1건인 날과 높이가 같아 '쉰 날'이 사라진다.
+    /// 배율이 얹힌 값을 받아야 해서 인스턴스 프로퍼티 대신 인자로 넘긴다.
+    static func barHeight(
+        count: Int,
+        peak: Int,
+        minimum: CGFloat,
+        maximum: CGFloat
+    ) -> CGFloat {
+        guard peak > 0, count > 0 else { return Constants.emptyBarHeight }
         let ratio = CGFloat(count) / CGFloat(peak)
-        return minBarHeight + (maxBarHeight - minBarHeight) * ratio
-    }
-}
-
-/// 프로필 마스코트 — 시안 ③ 56×70 책갈피.
-private struct GalpiMascot: View {
-
-    var body: some View {
-        UnevenRoundedRectangle(
-            topLeadingRadius: 16, bottomLeadingRadius: 8,
-            bottomTrailingRadius: 8, topTrailingRadius: 16
-        )
-        .fill(
-            LinearGradient(
-                stops: [
-                    .init(color: Color(rgba: 0x7DA0F7FF), location: 0),
-                    .init(color: Color(rgba: 0x3D63E8FF), location: 0.5),
-                    .init(color: Color(rgba: 0x1E3FBEFF), location: 1),
-                ],
-                startPoint: .top, endPoint: .bottom
-            )
-        )
-        .frame(width: 56, height: 70)
-        .galpiShadow(.mascot)
-        .overlay(alignment: .top) {
-            VStack(spacing: 5) {
-                HStack(spacing: 14) {
-                    eye
-                    eye
-                }
-                UnevenRoundedRectangle(bottomLeadingRadius: 3.5, bottomTrailingRadius: 3.5)
-                    .fill(GalpiColor.surface)
-                    .frame(width: 12, height: 7)
-            }
-            .padding(.top, 22)
-        }
-        .overlay(alignment: .top) {
-            HStack {
-                blush
-                Spacer()
-                blush
-            }
-            .padding(.horizontal, 5)
-            .padding(.top, 33)
-        }
-        .overlay(alignment: .topTrailing) {
-            // 시안의 반짝임은 마스코트 안쪽에 있다. 밖으로 빼면 흰 카드 위라 보이지 않는다.
-            Image(systemName: "sparkle")
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(Color(rgba: 0xFFFFFFE6))
-                .padding(.top, 8)
-                .padding(.trailing, 8)
-        }
-        .accessibilityHidden(true)
-    }
-
-    private var eye: some View {
-        Circle()
-            .fill(GalpiColor.surface)
-            .frame(width: 8, height: 8)
-    }
-
-    private var blush: some View {
-        Ellipse()
-            .fill(Color(rgba: 0xFF9FC799))
-            .frame(width: 7, height: 5)
+        return minimum + (maximum - minimum) * ratio
     }
 }
 
