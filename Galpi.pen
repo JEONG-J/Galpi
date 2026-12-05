@@ -7928,6 +7928,3223 @@
             "mode": "cover"
           },
           "cornerRadius": 86
+        },
+        {
+          "type": "frame",
+          "id": "sM2p5",
+          "x": 0,
+          "y": 8964,
+          "name": "AppStore Header 3840x1646",
+          "clip": true,
+          "width": 3840,
+          "height": 1646,
+          "fill": {
+            "type": "gradient",
+            "gradientType": "linear",
+            "enabled": true,
+            "rotation": 180,
+            "size": {
+              "height": 1
+            },
+            "colors": [
+              {
+                "color": "$store-hero-top",
+                "position": 0
+              },
+              {
+                "color": "$store-hero-bottom",
+                "position": 1
+              }
+            ]
+          },
+          "layout": "none",
+          "children": [
+            {
+              "type": "rectangle",
+              "cornerRadius": 64,
+              "id": "MQpFr",
+              "x": -180,
+              "y": -260,
+              "name": "Ghost Card TL",
+              "rotation": -8,
+              "fill": "#FFFFFF1A",
+              "width": 600,
+              "height": 640
+            },
+            {
+              "type": "rectangle",
+              "cornerRadius": 64,
+              "id": "zTfEB",
+              "x": 820,
+              "y": 1320,
+              "name": "Ghost Card BL",
+              "rotation": 6.000000000000001,
+              "fill": "#FFFFFF1A",
+              "width": 600,
+              "height": 640
+            },
+            {
+              "type": "rectangle",
+              "cornerRadius": 64,
+              "id": "vhf8E",
+              "x": 2460,
+              "y": -380,
+              "name": "Ghost Card TR",
+              "rotation": 7,
+              "fill": "#FFFFFF1A",
+              "width": 600,
+              "height": 640
+            },
+            {
+              "type": "rectangle",
+              "cornerRadius": 64,
+              "id": "DEmRm",
+              "x": 3500,
+              "y": 1180,
+              "name": "Ghost Card BR",
+              "rotation": -6.000000000000001,
+              "fill": "#FFFFFF1A",
+              "width": 600,
+              "height": 640
+            },
+            {
+              "type": "frame",
+              "id": "xPZf2",
+              "x": 420,
+              "y": 180,
+              "name": "Card Kyoto",
+              "rotation": 6.000000000000001,
+              "clip": true,
+              "width": 600,
+              "fill": "$surface",
+              "cornerRadius": 64,
+              "effect": {
+                "type": "shadow",
+                "shadowType": "outer",
+                "color": "#0A174D59",
+                "offset": {
+                  "x": 0,
+                  "y": 28
+                },
+                "blur": 70
+              },
+              "layout": "vertical",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "tN4fs",
+                  "name": "Thumb",
+                  "width": "fill_container",
+                  "height": 300,
+                  "fill": "$thumb",
+                  "justifyContent": "center",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "YckeM",
+                      "name": "Glyph",
+                      "width": 96,
+                      "height": 96,
+                      "icon": "plane",
+                      "library": "lucide",
+                      "fill": "#9AA8CC"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "vAWha",
+                  "name": "Body",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "gap": 26,
+                  "padding": 44,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "rXMuX",
+                      "name": "Title",
+                      "fill": "$text",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
+                      "content": "교토 3박 4일 코스",
+                      "lineHeight": 1.35,
+                      "fontFamily": "$font",
+                      "fontSize": 50,
+                      "fontWeight": "700"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "HkW0L",
+                      "name": "Chip Row",
+                      "gap": 16,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "r0jqpd",
+                          "name": "Tag Chip",
+                          "fill": "$tint",
+                          "cornerRadius": 999,
+                          "padding": [
+                            12,
+                            26
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "bZCp1",
+                              "name": "Tag Label",
+                              "fill": "$main",
+                              "content": "#여행",
+                              "fontFamily": "$font",
+                              "fontSize": 36,
+                              "fontWeight": "600"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "FwQJ2",
+                          "name": "Age Chip",
+                          "fill": "#FFF1E0",
+                          "cornerRadius": 24,
+                          "padding": [
+                            12,
+                            26
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "I8zXR",
+                              "name": "Age Label",
+                              "fill": "#FF9500",
+                              "content": "1주 전",
+                              "fontFamily": "$font",
+                              "fontSize": 36,
+                              "fontWeight": "700"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "IaYaq",
+              "x": 140,
+              "y": 820,
+              "name": "Card Trend",
+              "rotation": -5,
+              "clip": true,
+              "width": 600,
+              "fill": "$surface",
+              "cornerRadius": 64,
+              "effect": {
+                "type": "shadow",
+                "shadowType": "outer",
+                "color": "#0A174D59",
+                "offset": {
+                  "x": 0,
+                  "y": 28
+                },
+                "blur": 70
+              },
+              "layout": "vertical",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "Qyrhe",
+                  "name": "Thumb",
+                  "width": "fill_container",
+                  "height": 300,
+                  "fill": "$thumb",
+                  "justifyContent": "center",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "VquCE",
+                      "name": "Glyph",
+                      "width": 96,
+                      "height": 96,
+                      "icon": "palette",
+                      "library": "lucide",
+                      "fill": "#9AA8CC"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "id9ju",
+                  "name": "Body",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "gap": 26,
+                  "padding": 44,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "sNYw7",
+                      "name": "Title",
+                      "fill": "$text",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
+                      "content": "2026 UI 트렌드 리포트",
+                      "lineHeight": 1.35,
+                      "fontFamily": "$font",
+                      "fontSize": 50,
+                      "fontWeight": "700"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "z0EvS",
+                      "name": "Chip Row",
+                      "gap": 16,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "uw7sw",
+                          "name": "Tag Chip",
+                          "fill": "$tint",
+                          "cornerRadius": 999,
+                          "padding": [
+                            12,
+                            26
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "BTxZh",
+                              "name": "Tag Label",
+                              "fill": "$main",
+                              "content": "#디자인영감",
+                              "fontFamily": "$font",
+                              "fontSize": 36,
+                              "fontWeight": "600"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "eD30U",
+                          "name": "Age Chip",
+                          "fill": "#FFF1E0",
+                          "cornerRadius": 24,
+                          "padding": [
+                            12,
+                            26
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "G3COub",
+                              "name": "Age Label",
+                              "fill": "#FF9500",
+                              "content": "5일 전",
+                              "fontFamily": "$font",
+                              "fontSize": 36,
+                              "fontWeight": "700"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "XUrDc",
+              "x": 2880,
+              "y": 250,
+              "name": "Card SwiftUI",
+              "rotation": -6.000000000000001,
+              "clip": true,
+              "width": 600,
+              "fill": "$surface",
+              "cornerRadius": 64,
+              "effect": {
+                "type": "shadow",
+                "shadowType": "outer",
+                "color": "#0A174D59",
+                "offset": {
+                  "x": 0,
+                  "y": 28
+                },
+                "blur": 70
+              },
+              "layout": "vertical",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "HtJq0",
+                  "name": "Thumb",
+                  "width": "fill_container",
+                  "height": 300,
+                  "fill": "$thumb",
+                  "justifyContent": "center",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "j2BoB",
+                      "name": "Glyph",
+                      "width": 96,
+                      "height": 96,
+                      "icon": "code-xml",
+                      "library": "lucide",
+                      "fill": "#9AA8CC"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "M0vBO",
+                  "name": "Body",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "gap": 26,
+                  "padding": 44,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "IY4Ur",
+                      "name": "Title",
+                      "fill": "$text",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
+                      "content": "SwiftUI 애니메이션",
+                      "lineHeight": 1.35,
+                      "fontFamily": "$font",
+                      "fontSize": 50,
+                      "fontWeight": "700"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "E1YTc",
+                      "name": "Chip Row",
+                      "gap": 16,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "Y6X7e",
+                          "name": "Tag Chip",
+                          "fill": "$tint",
+                          "cornerRadius": 999,
+                          "padding": [
+                            12,
+                            26
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "ClFaE",
+                              "name": "Tag Label",
+                              "fill": "$main",
+                              "content": "#스위프트",
+                              "fontFamily": "$font",
+                              "fontSize": 36,
+                              "fontWeight": "600"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "l41tZ",
+                          "name": "Age Chip",
+                          "fill": "#FFF1E0",
+                          "cornerRadius": 24,
+                          "padding": [
+                            12,
+                            26
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "WHLD5",
+                              "name": "Age Label",
+                              "fill": "#FF9500",
+                              "content": "3일 전",
+                              "fontFamily": "$font",
+                              "fontSize": 36,
+                              "fontWeight": "700"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "eESkA",
+              "x": 3150,
+              "y": 860,
+              "name": "Card Gambas",
+              "rotation": 5,
+              "clip": true,
+              "width": 600,
+              "fill": "$surface",
+              "cornerRadius": 64,
+              "effect": {
+                "type": "shadow",
+                "shadowType": "outer",
+                "color": "#0A174D59",
+                "offset": {
+                  "x": 0,
+                  "y": 28
+                },
+                "blur": 70
+              },
+              "layout": "vertical",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "jeMwh",
+                  "name": "Thumb",
+                  "width": "fill_container",
+                  "height": 300,
+                  "fill": "$thumb",
+                  "justifyContent": "center",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "H2Tx5",
+                      "name": "Glyph",
+                      "width": 96,
+                      "height": 96,
+                      "icon": "utensils",
+                      "library": "lucide",
+                      "fill": "#9AA8CC"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "vKudE",
+                  "name": "Body",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "gap": 26,
+                  "padding": 44,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "oVyjI",
+                      "name": "Title",
+                      "fill": "$text",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
+                      "content": "10분 감바스 만들기",
+                      "lineHeight": 1.35,
+                      "fontFamily": "$font",
+                      "fontSize": 50,
+                      "fontWeight": "700"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "YT8BA",
+                      "name": "Chip Row",
+                      "gap": 16,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "F0NUf6",
+                          "name": "Tag Chip",
+                          "fill": "$tint",
+                          "cornerRadius": 999,
+                          "padding": [
+                            12,
+                            26
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "pY7zM",
+                              "name": "Tag Label",
+                              "fill": "$main",
+                              "content": "#맛집",
+                              "fontFamily": "$font",
+                              "fontSize": 36,
+                              "fontWeight": "600"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "W2Miep",
+                          "name": "Age Chip",
+                          "fill": "#FFF1E0",
+                          "cornerRadius": 24,
+                          "padding": [
+                            12,
+                            26
+                          ],
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "rHja5",
+                              "name": "Age Label",
+                              "fill": "#FF9500",
+                              "content": "2주 전",
+                              "fontFamily": "$font",
+                              "fontSize": 36,
+                              "fontWeight": "700"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "OEE4f",
+              "x": 1097,
+              "y": 493,
+              "name": "Safe Content",
+              "width": 1646,
+              "height": 661,
+              "layout": "vertical",
+              "gap": 36,
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "Iqaul",
+                  "name": "Pill",
+                  "fill": "#FFFFFF2E",
+                  "cornerRadius": 999,
+                  "padding": [
+                    16,
+                    38
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "zpAjQ",
+                      "name": "Pill Label",
+                      "fill": "#FFFFFF",
+                      "content": "링크 보관함, 갈피",
+                      "fontFamily": "$font",
+                      "fontSize": 42,
+                      "fontWeight": "600"
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "tYDzA",
+                  "name": "Headline",
+                  "fill": "#FFFFFF",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "저장한 링크,\n갈피가 다시 꺼내 줘요",
+                  "lineHeight": 1.22,
+                  "textAlign": "center",
+                  "fontFamily": "$font",
+                  "fontSize": 124,
+                  "fontWeight": "700",
+                  "letterSpacing": -2
+                },
+                {
+                  "type": "text",
+                  "id": "gLd4O",
+                  "name": "Subhead",
+                  "fill": "#FFFFFFBF",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "오래 묵은 링크부터 먼저 보여 줘요",
+                  "lineHeight": 1.45,
+                  "textAlign": "center",
+                  "fontFamily": "$font",
+                  "fontSize": 46,
+                  "fontWeight": "normal"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "AcEOP",
+          "x": 5000,
+          "y": 10900,
+          "name": "App Store · 01 홈 6.3in",
+          "clip": true,
+          "width": 1206,
+          "height": 2622,
+          "fill": {
+            "type": "gradient",
+            "gradientType": "linear",
+            "enabled": true,
+            "rotation": 180,
+            "size": {
+              "height": 1
+            },
+            "colors": [
+              {
+                "color": "$store-hero-top",
+                "position": 0
+              },
+              {
+                "color": "$store-hero-bottom",
+                "position": 1
+              }
+            ]
+          },
+          "layout": "vertical",
+          "gap": 93.22,
+          "padding": [
+            145.65,
+            77.68,
+            0,
+            77.68
+          ],
+          "alignItems": "center",
+          "children": [
+            {
+              "type": "frame",
+              "id": "uCUoh",
+              "name": "Header",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 27.19,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "PqLnQ",
+                  "name": "Pill",
+                  "fill": "#FFFFFF2E",
+                  "cornerRadius": 970.04,
+                  "padding": [
+                    15.54,
+                    36.9
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "EQg7G",
+                      "name": "Pill Label",
+                      "fill": "#FFFFFF",
+                      "content": "링크 보관함, 갈피",
+                      "fontFamily": "$font",
+                      "fontSize": 40.78,
+                      "fontWeight": "600"
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "RisBH",
+                  "name": "Headline",
+                  "fill": "#FFFFFF",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "저장만 하고\n안 읽은 링크,\n갈피가 꺼내 줘요",
+                  "lineHeight": 1.22,
+                  "textAlign": "center",
+                  "fontFamily": "$font",
+                  "fontSize": 106.81,
+                  "fontWeight": "700",
+                  "letterSpacing": -1.94
+                },
+                {
+                  "type": "text",
+                  "id": "xxQGt",
+                  "name": "Subhead",
+                  "fill": "#FFFFFFBF",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "오래 묵은 링크부터 먼저 보여 줘요",
+                  "lineHeight": 1.45,
+                  "textAlign": "center",
+                  "fontFamily": "$font",
+                  "fontSize": 44.67,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "RnwMP",
+              "name": "Device",
+              "fill": "$bezel",
+              "cornerRadius": 104.87,
+              "effect": {
+                "type": "shadow",
+                "shadowType": "outer",
+                "color": "#0A174D80",
+                "offset": {
+                  "x": 0,
+                  "y": 38.84
+                },
+                "blur": 106.81
+              },
+              "padding": 11.65,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "cLwpz",
+                  "name": "Screenshot",
+                  "clip": true,
+                  "width": 932.17,
+                  "height": 2024.57,
+                  "fill": {
+                    "type": "image",
+                    "enabled": true,
+                    "url": "design/AppStore/screens/01-home.png",
+                    "mode": "cover"
+                  },
+                  "cornerRadius": 93.22
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "I2ZSd",
+              "layoutPosition": "absolute",
+              "x": 50.49,
+              "y": 1019.57,
+              "name": "Callout Unread",
+              "rotation": 2,
+              "fill": "#FFFFFF",
+              "cornerRadius": 970.04,
+              "effect": {
+                "type": "shadow",
+                "shadowType": "outer",
+                "color": "#0A174D59",
+                "offset": {
+                  "x": 0,
+                  "y": 27.19
+                },
+                "blur": 67.97
+              },
+              "gap": 21.36,
+              "padding": [
+                25.25,
+                29.13,
+                25.25,
+                42.72
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "EbQ9b",
+                  "name": "Unread Label",
+                  "fill": "$text",
+                  "content": "아직 안 읽은 갈피",
+                  "fontFamily": "$font",
+                  "fontSize": 44.67,
+                  "fontWeight": "700"
+                },
+                {
+                  "type": "frame",
+                  "id": "H436Xw",
+                  "name": "Unread Badge",
+                  "width": 66.03,
+                  "height": 66.03,
+                  "fill": "#FF3B30",
+                  "cornerRadius": 970.04,
+                  "justifyContent": "center",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "EiZfQ",
+                      "name": "Unread Count",
+                      "fill": "#FFFFFF",
+                      "content": "3",
+                      "fontFamily": "$font",
+                      "fontSize": 38.84,
+                      "fontWeight": "700"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "sPn1W",
+              "layoutPosition": "absolute",
+              "x": 58.26,
+              "y": 1539.06,
+              "name": "Callout Weekly Rate",
+              "width": 1089.48,
+              "fill": "#FFFFFF",
+              "cornerRadius": 42.72,
+              "effect": {
+                "type": "shadow",
+                "shadowType": "outer",
+                "color": "#0A174D59",
+                "offset": {
+                  "x": 0,
+                  "y": 27.19
+                },
+                "blur": 67.97
+              },
+              "layout": "vertical",
+              "gap": 17.48,
+              "padding": [
+                33.01,
+                50.49
+              ],
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "V803b8",
+                  "name": "Rate Row",
+                  "width": "fill_container",
+                  "justifyContent": "space_between",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "UIZAX",
+                      "name": "Rate Label",
+                      "fill": "$text",
+                      "content": "이번 주 소비율",
+                      "fontFamily": "$font",
+                      "fontSize": 44.67,
+                      "fontWeight": "600"
+                    },
+                    {
+                      "type": "text",
+                      "id": "lhdqQ",
+                      "name": "Rate Value",
+                      "fill": "$main",
+                      "content": "100%",
+                      "fontFamily": "$font",
+                      "fontSize": 75.74,
+                      "fontWeight": "800"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "t1fILZ",
+                  "name": "Rate Bar",
+                  "width": "fill_container",
+                  "height": 23.3,
+                  "fill": "$main",
+                  "cornerRadius": 11.65
+                },
+                {
+                  "type": "text",
+                  "id": "aEmst",
+                  "name": "Rate Note",
+                  "fill": "$text2",
+                  "content": "이번 주 5개를 읽었어요 · 지난주보다 5개 더!",
+                  "fontFamily": "$font",
+                  "fontSize": 36.9,
+                  "fontWeight": "normal"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "uM2Py",
+          "x": 6520,
+          "y": 10900,
+          "name": "App Store · 02 저장 6.3in",
+          "clip": true,
+          "width": 1206,
+          "height": 2622,
+          "fill": {
+            "type": "gradient",
+            "gradientType": "linear",
+            "enabled": true,
+            "rotation": 180,
+            "size": {
+              "height": 1
+            },
+            "colors": [
+              {
+                "color": "$store-hero-top",
+                "position": 0
+              },
+              {
+                "color": "$store-hero-bottom",
+                "position": 1
+              }
+            ]
+          },
+          "layout": "vertical",
+          "gap": 93.22,
+          "padding": [
+            145.65,
+            77.68,
+            0,
+            77.68
+          ],
+          "alignItems": "center",
+          "children": [
+            {
+              "type": "frame",
+              "id": "FRjgn",
+              "name": "Header",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 27.19,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "xiJFi",
+                  "name": "Pill",
+                  "fill": "#FFFFFF2E",
+                  "cornerRadius": 970.04,
+                  "padding": [
+                    15.54,
+                    36.9
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "YoJO2",
+                      "name": "Pill Label",
+                      "fill": "#FFFFFF",
+                      "content": "어느 앱에서든",
+                      "fontFamily": "$font",
+                      "fontSize": 40.78,
+                      "fontWeight": "600"
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "PpAhL",
+                  "name": "Headline",
+                  "fill": "#FFFFFF",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "공유 한 번이면\n저장 끝",
+                  "lineHeight": 1.22,
+                  "textAlign": "center",
+                  "fontFamily": "$font",
+                  "fontSize": 106.81,
+                  "fontWeight": "700",
+                  "letterSpacing": -1.94
+                },
+                {
+                  "type": "text",
+                  "id": "eRAyA",
+                  "name": "Subhead",
+                  "fill": "#FFFFFFBF",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "폴더와 태그까지 알아서 골라 줘요",
+                  "lineHeight": 1.45,
+                  "textAlign": "center",
+                  "fontFamily": "$font",
+                  "fontSize": 44.67,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "r4YGWB",
+              "name": "Device",
+              "fill": "$bezel",
+              "cornerRadius": 104.87,
+              "effect": {
+                "type": "shadow",
+                "shadowType": "outer",
+                "color": "#0A174D80",
+                "offset": {
+                  "x": 0,
+                  "y": 38.84
+                },
+                "blur": 106.81
+              },
+              "padding": 11.65,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "r9cav",
+                  "name": "Screenshot",
+                  "clip": true,
+                  "width": 932.17,
+                  "height": 2024.57,
+                  "fill": "#8C8C8B",
+                  "cornerRadius": 93.22,
+                  "layout": "none",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "ga4x5",
+                      "x": 0,
+                      "y": 0,
+                      "name": "Slice Status",
+                      "width": 932.17,
+                      "height": 154.21,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "design/AppStore/screens/06-save.png",
+                        "mode": "stretch",
+                        "transform": [
+                          1,
+                          0,
+                          0,
+                          13.216589861751151,
+                          0,
+                          0
+                        ]
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "nNyWE",
+                      "x": 0,
+                      "y": 153.24,
+                      "name": "Shared Page Card",
+                      "width": 932.17,
+                      "height": 1456.52,
+                      "fill": "#8C8C8B",
+                      "cornerRadius": [
+                        34.96,
+                        34.96,
+                        0,
+                        0
+                      ],
+                      "layout": "vertical",
+                      "gap": 27.19,
+                      "padding": [
+                        33.01,
+                        38.84
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "H3gVd",
+                          "name": "Page URL",
+                          "fill": "#2A2A2B",
+                          "content": "my-reading-notes.blog",
+                          "fontFamily": "$font",
+                          "fontSize": 29.13,
+                          "fontWeight": "600"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "mZKG8",
+                          "name": "Page Hero Image",
+                          "width": "fill_container",
+                          "height": 233.04,
+                          "fill": {
+                            "type": "gradient",
+                            "gradientType": "linear",
+                            "enabled": true,
+                            "rotation": 135,
+                            "size": {
+                              "height": 1
+                            },
+                            "colors": [
+                              {
+                                "color": "#1E3577",
+                                "position": 0
+                              },
+                              {
+                                "color": "#3A4E86",
+                                "position": 1
+                              }
+                            ]
+                          },
+                          "cornerRadius": 27.19
+                        },
+                        {
+                          "type": "text",
+                          "id": "I7RZik",
+                          "name": "Page Title",
+                          "fill": "#141415",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "주말에 읽는 디자인 아티클",
+                          "fontFamily": "$font",
+                          "fontSize": 48.55,
+                          "fontWeight": "700"
+                        },
+                        {
+                          "type": "frame",
+                          "id": "IDyRo",
+                          "name": "Page Body Lines",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 19.42,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "dScp6",
+                              "name": "Body Line",
+                              "width": "fill_container",
+                              "height": 21.36,
+                              "fill": "#7A7A79",
+                              "cornerRadius": 10.68
+                            },
+                            {
+                              "type": "frame",
+                              "id": "nNEHR",
+                              "name": "Body Line",
+                              "width": "fill_container",
+                              "height": 21.36,
+                              "fill": "#7A7A79",
+                              "cornerRadius": 10.68
+                            },
+                            {
+                              "type": "frame",
+                              "id": "sOFrt",
+                              "name": "Body Line",
+                              "width": 543.77,
+                              "height": 21.36,
+                              "fill": "#7A7A79",
+                              "cornerRadius": 10.68
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "U24i6d",
+                      "x": 0,
+                      "y": 1009.86,
+                      "name": "Slice Sheet",
+                      "width": 932.17,
+                      "height": 896.42,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "design/AppStore/screens/06-save.png",
+                        "mode": "stretch",
+                        "transform": [
+                          1,
+                          0,
+                          0,
+                          2.2618296529968456,
+                          0,
+                          -1.2618296529968454
+                        ]
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "AXUsN",
+                      "x": 192.08,
+                      "y": 1201.94,
+                      "name": "Link Row Text Cover",
+                      "width": 655.35,
+                      "height": 79.09,
+                      "fill": "#F3F5FB"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "jgDqx",
+                      "x": 103.1,
+                      "y": 1216.06,
+                      "name": "Favicon Cover",
+                      "width": 42.37,
+                      "height": 48.02,
+                      "fill": "#FFFFFF"
+                    },
+                    {
+                      "type": "icon",
+                      "id": "KaW0I",
+                      "x": 102.93,
+                      "y": 1218.71,
+                      "name": "Favicon Icon",
+                      "width": 42.72,
+                      "height": 42.72,
+                      "icon": "book-open",
+                      "library": "lucide",
+                      "fill": "#A3A7AD"
+                    },
+                    {
+                      "type": "text",
+                      "id": "h21bd",
+                      "x": 197.73,
+                      "y": 1201.94,
+                      "name": "Link Row Title",
+                      "fill": "#1B1B1D",
+                      "content": "주말에 읽는 디자인 아티클",
+                      "lineHeight": 1.2,
+                      "fontFamily": "$font",
+                      "fontSize": 31.78,
+                      "fontWeight": "600"
+                    },
+                    {
+                      "type": "text",
+                      "id": "W2SIG",
+                      "x": 197.73,
+                      "y": 1245.72,
+                      "name": "Link Row Domain",
+                      "fill": "#87888D",
+                      "content": "my-reading-notes.blog",
+                      "lineHeight": 1.2,
+                      "fontFamily": "$font",
+                      "fontSize": 24.01,
+                      "fontWeight": "500"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "oRSUL",
+                      "x": 49.43,
+                      "y": 1539.5,
+                      "name": "Sheet Tag Row Cover",
+                      "width": 798,
+                      "height": 73.44,
+                      "fill": "#FFFFFF",
+                      "gap": 14.83,
+                      "padding": [
+                        6.36,
+                        0,
+                        0,
+                        7.06
+                      ],
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "Ngb1U",
+                          "name": "Tag Chip",
+                          "height": 60.03,
+                          "fill": "#E7EBFB",
+                          "cornerRadius": 970.04,
+                          "padding": [
+                            0,
+                            26.13
+                          ],
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "jt43S",
+                              "fill": "$main",
+                              "content": "#디자인",
+                              "fontFamily": "$font",
+                              "fontSize": 24.72,
+                              "fontWeight": "600"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "gnHsC",
+                          "name": "Tag Chip",
+                          "height": 60.03,
+                          "fill": "#E7EBFB",
+                          "cornerRadius": 970.04,
+                          "padding": [
+                            0,
+                            26.13
+                          ],
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "TJtg5",
+                              "fill": "$main",
+                              "content": "#아티클",
+                              "fontFamily": "$font",
+                              "fontSize": 24.72,
+                              "fontWeight": "600"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "fwZId",
+                          "name": "Tag Chip",
+                          "height": 60.03,
+                          "fill": "#E7EBFB",
+                          "cornerRadius": 970.04,
+                          "padding": [
+                            0,
+                            26.13
+                          ],
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "aInWX",
+                              "fill": "$main",
+                              "content": "#주말에읽기",
+                              "fontFamily": "$font",
+                              "fontSize": 24.72,
+                              "fontWeight": "600"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "GoZ0Z",
+                          "name": "Tag Chip",
+                          "height": 60.03,
+                          "fill": "#F3F5FB",
+                          "cornerRadius": 970.04,
+                          "padding": [
+                            0,
+                            26.13
+                          ],
+                          "justifyContent": "center",
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "S3CEU",
+                              "fill": "#7D7E84",
+                              "content": "#읽을거리",
+                              "fontFamily": "$font",
+                              "fontSize": 24.72,
+                              "fontWeight": "500"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "oXoiB",
+              "layoutPosition": "absolute",
+              "x": 54.38,
+              "y": 1291.45,
+              "name": "Callout Share Save",
+              "rotation": -2,
+              "fill": "#FFFFFF",
+              "cornerRadius": 46.61,
+              "effect": {
+                "type": "shadow",
+                "shadowType": "outer",
+                "color": "#0A174D59",
+                "offset": {
+                  "x": 0,
+                  "y": 27.19
+                },
+                "blur": 67.97
+              },
+              "layout": "vertical",
+              "gap": 33.01,
+              "padding": [
+                42.72,
+                46.61
+              ],
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "PwiNi",
+                  "name": "Share Row",
+                  "gap": 29.13,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "qYbJI",
+                      "name": "Save Icon Box",
+                      "width": 104.87,
+                      "height": 104.87,
+                      "fill": "$main",
+                      "cornerRadius": 27.19,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "j9916",
+                          "name": "Bookmark Icon",
+                          "width": 54.38,
+                          "height": 54.38,
+                          "icon": "bookmark",
+                          "library": "lucide",
+                          "fill": "#FFFFFF"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "K38RS",
+                      "name": "Share Texts",
+                      "layout": "vertical",
+                      "gap": 5.83,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "YZO95",
+                          "name": "Share Title",
+                          "fill": "$text",
+                          "content": "갈피에 저장",
+                          "fontFamily": "$font",
+                          "fontSize": 54.38,
+                          "fontWeight": "700"
+                        },
+                        {
+                          "type": "text",
+                          "id": "nbss7",
+                          "name": "Share Caption",
+                          "fill": "$text2",
+                          "content": "공유 시트에서 바로",
+                          "fontFamily": "$font",
+                          "fontSize": 34.96,
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "yStm8",
+                  "name": "AI Tag Label Row",
+                  "gap": 11.65,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "AcvDf",
+                      "name": "Sparkle Icon",
+                      "width": 36.9,
+                      "height": 36.9,
+                      "icon": "sparkles",
+                      "library": "lucide",
+                      "fill": "$main"
+                    },
+                    {
+                      "type": "text",
+                      "id": "VXU5J",
+                      "name": "AI Tag Label",
+                      "fill": "$main",
+                      "content": "AI 추천 태그",
+                      "fontFamily": "$font",
+                      "fontSize": 34.96,
+                      "fontWeight": "700"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "kKr9w",
+                  "name": "Tag Chips",
+                  "gap": 13.59,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "c24Rzn",
+                      "name": "Tag Chip",
+                      "fill": "$tint",
+                      "cornerRadius": 970.04,
+                      "padding": [
+                        13.59,
+                        27.19
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "J57eLD",
+                          "name": "Tag Label",
+                          "fill": "$main",
+                          "content": "#디자인",
+                          "fontFamily": "$font",
+                          "fontSize": 34.96,
+                          "fontWeight": "600"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Z2K8x",
+                      "name": "Tag Chip",
+                      "fill": "$tint",
+                      "cornerRadius": 970.04,
+                      "padding": [
+                        13.59,
+                        27.19
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "HuWGt",
+                          "name": "Tag Label",
+                          "fill": "$main",
+                          "content": "#아티클",
+                          "fontFamily": "$font",
+                          "fontSize": 34.96,
+                          "fontWeight": "600"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "CxDrd",
+                      "name": "Tag Chip",
+                      "fill": "$tint",
+                      "cornerRadius": 970.04,
+                      "padding": [
+                        13.59,
+                        27.19
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "T6Lizw",
+                          "name": "Tag Label",
+                          "fill": "$main",
+                          "content": "#주말에읽기",
+                          "fontFamily": "$font",
+                          "fontSize": 34.96,
+                          "fontWeight": "600"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "g4ANJ",
+          "x": 8040,
+          "y": 10900,
+          "name": "App Store · 03 링크 노트 6.3in",
+          "clip": true,
+          "width": 1206,
+          "height": 2622,
+          "fill": {
+            "type": "gradient",
+            "gradientType": "linear",
+            "enabled": true,
+            "rotation": 180,
+            "size": {
+              "height": 1
+            },
+            "colors": [
+              {
+                "color": "$store-hero-top",
+                "position": 0
+              },
+              {
+                "color": "$store-hero-bottom",
+                "position": 1
+              }
+            ]
+          },
+          "layout": "vertical",
+          "gap": 93.22,
+          "padding": [
+            145.65,
+            77.68,
+            0,
+            77.68
+          ],
+          "alignItems": "center",
+          "children": [
+            {
+              "type": "frame",
+              "id": "Zo3MU",
+              "name": "Header",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 27.19,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "OzUeL",
+                  "name": "Pill",
+                  "fill": "#FFFFFF2E",
+                  "cornerRadius": 970.04,
+                  "padding": [
+                    15.54,
+                    36.9
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "C90aeN",
+                      "name": "Pill Label",
+                      "fill": "#FFFFFF",
+                      "content": "AI 요약 · 메모",
+                      "fontFamily": "$font",
+                      "fontSize": 40.78,
+                      "fontWeight": "600"
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "YJPA9",
+                  "name": "Headline",
+                  "fill": "#FFFFFF",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "긴 글도\nAI가 핵심만",
+                  "lineHeight": 1.22,
+                  "textAlign": "center",
+                  "fontFamily": "$font",
+                  "fontSize": 106.81,
+                  "fontWeight": "700",
+                  "letterSpacing": -1.94
+                },
+                {
+                  "type": "text",
+                  "id": "ojSPj",
+                  "name": "Subhead",
+                  "fill": "#FFFFFFBF",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "요약 읽고, 내 생각은 메모로",
+                  "lineHeight": 1.45,
+                  "textAlign": "center",
+                  "fontFamily": "$font",
+                  "fontSize": 44.67,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "w1QQTX",
+              "name": "Device",
+              "fill": "$bezel",
+              "cornerRadius": 104.87,
+              "effect": {
+                "type": "shadow",
+                "shadowType": "outer",
+                "color": "#0A174D80",
+                "offset": {
+                  "x": 0,
+                  "y": 38.84
+                },
+                "blur": 106.81
+              },
+              "padding": 11.65,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "obDRZ",
+                  "name": "Screenshot",
+                  "clip": true,
+                  "width": 932.17,
+                  "height": 2024.57,
+                  "fill": "#F2F5FC",
+                  "cornerRadius": 93.22,
+                  "layout": "none",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "lNQDN",
+                      "x": 0,
+                      "y": 0,
+                      "name": "Slice Top",
+                      "width": 932.17,
+                      "height": 304.63,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "design/AppStore/screens/03-detail.png",
+                        "mode": "stretch",
+                        "transform": [
+                          1,
+                          0,
+                          0,
+                          6.669767441860465,
+                          0,
+                          0
+                        ]
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "q4q1Ss",
+                      "x": 0,
+                      "y": 303.66,
+                      "name": "Slice Thumb",
+                      "width": 932.17,
+                      "height": 163.4,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "design/AppStore/screens/03-detail.png",
+                        "mode": "stretch",
+                        "transform": [
+                          1,
+                          0,
+                          0,
+                          12.469565217391304,
+                          0,
+                          -2.260869565217391
+                        ]
+                      }
+                    },
+                    {
+                      "type": "frame",
+                      "id": "LDgpt",
+                      "x": 0,
+                      "y": 466.09,
+                      "name": "Slice Body",
+                      "width": 932.17,
+                      "height": 1433.13,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "design/AppStore/screens/03-detail.png",
+                        "mode": "stretch",
+                        "transform": [
+                          1,
+                          0,
+                          0,
+                          1.4142011834319526,
+                          0,
+                          -0.41420118343195267
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "Q73lH",
+              "layoutPosition": "absolute",
+              "x": 58.26,
+              "y": 1394.38,
+              "name": "Callout AI Summary",
+              "width": 1089.48,
+              "fill": "#FFFFFF",
+              "cornerRadius": 50.49,
+              "effect": {
+                "type": "shadow",
+                "shadowType": "outer",
+                "color": "#0A174D59",
+                "offset": {
+                  "x": 0,
+                  "y": 27.19
+                },
+                "blur": 67.97
+              },
+              "layout": "vertical",
+              "padding": 13.59,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "E5rZ81",
+                  "name": "AI Summary Box",
+                  "width": "fill_container",
+                  "fill": "$aibox",
+                  "cornerRadius": 34.96,
+                  "layout": "vertical",
+                  "gap": 17.48,
+                  "padding": [
+                    29.13,
+                    38.84
+                  ],
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "ceZ4q",
+                      "name": "AI Summary Label Row",
+                      "width": "fill_container",
+                      "gap": 11.65,
+                      "justifyContent": "space_between",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "tFkVb",
+                          "name": "AI Label Group",
+                          "gap": 11.65,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "icon",
+                              "id": "JyxAB",
+                              "name": "Sparkle Icon",
+                              "width": 40.78,
+                              "height": 40.78,
+                              "icon": "sparkles",
+                              "library": "lucide",
+                              "fill": "$main"
+                            },
+                            {
+                              "type": "text",
+                              "id": "xCN39",
+                              "name": "AI Summary Label",
+                              "fill": "$main",
+                              "content": "AI 요약",
+                              "fontFamily": "$font",
+                              "fontSize": 40.78,
+                              "fontWeight": "700"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "z1oPV",
+                          "name": "Tag Chips",
+                          "gap": 13.59,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "Ykff9",
+                              "name": "Tag Chip",
+                              "fill": "#FFFFFF",
+                              "cornerRadius": 970.04,
+                              "padding": [
+                                11.65,
+                                23.3
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "N0dUrJ",
+                                  "name": "Tag Label",
+                                  "fill": "$main",
+                                  "content": "#가이드",
+                                  "fontFamily": "$font",
+                                  "fontSize": 33.01,
+                                  "fontWeight": "600"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "qTUd7",
+                              "name": "Tag Chip",
+                              "fill": "#FFFFFF",
+                              "cornerRadius": 970.04,
+                              "padding": [
+                                11.65,
+                                23.3
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "BdseS",
+                                  "name": "Tag Label",
+                                  "fill": "$main",
+                                  "content": "#동시성",
+                                  "fontFamily": "$font",
+                                  "fontSize": 33.01,
+                                  "fontWeight": "600"
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "clZFQ",
+                              "name": "Tag Chip",
+                              "fill": "#FFFFFF",
+                              "cornerRadius": 970.04,
+                              "padding": [
+                                11.65,
+                                23.3
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "Z2SxDO",
+                                  "name": "Tag Label",
+                                  "fill": "$main",
+                                  "content": "#스위프트",
+                                  "fontFamily": "$font",
+                                  "fontSize": 33.01,
+                                  "fontWeight": "600"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "ZOz8m",
+                      "name": "AI Summary Text",
+                      "fill": "$text",
+                      "textGrowth": "fixed-width",
+                      "width": "fill_container",
+                      "content": "async/await와 actor로 동시성 코드를\n안전하게 쓰는 법을 정리한 문서예요.",
+                      "lineHeight": 1.45,
+                      "fontFamily": "$font",
+                      "fontSize": 42.72,
+                      "fontWeight": "500"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "qOSEH",
+          "x": 9560,
+          "y": 10900,
+          "name": "App Store · 04 보관함 6.3in",
+          "clip": true,
+          "width": 1206,
+          "height": 2622,
+          "fill": {
+            "type": "gradient",
+            "gradientType": "linear",
+            "enabled": true,
+            "rotation": 180,
+            "size": {
+              "height": 1
+            },
+            "colors": [
+              {
+                "color": "$store-hero-top",
+                "position": 0
+              },
+              {
+                "color": "$store-hero-bottom",
+                "position": 1
+              }
+            ]
+          },
+          "layout": "vertical",
+          "gap": 93.22,
+          "padding": [
+            145.65,
+            77.68,
+            0,
+            77.68
+          ],
+          "alignItems": "center",
+          "children": [
+            {
+              "type": "frame",
+              "id": "vtsii",
+              "name": "Header",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 27.19,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "i4Npt",
+                  "name": "Pill",
+                  "fill": "#FFFFFF2E",
+                  "cornerRadius": 970.04,
+                  "padding": [
+                    15.54,
+                    36.9
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "Deud8",
+                      "name": "Pill Label",
+                      "fill": "#FFFFFF",
+                      "content": "폴더 · 태그 정리",
+                      "fontFamily": "$font",
+                      "fontSize": 40.78,
+                      "fontWeight": "600"
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "neLLP",
+                  "name": "Headline",
+                  "fill": "#FFFFFF",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "흩어진 링크를\n한 곳에 가지런히",
+                  "lineHeight": 1.22,
+                  "textAlign": "center",
+                  "fontFamily": "$font",
+                  "fontSize": 106.81,
+                  "fontWeight": "700",
+                  "letterSpacing": -1.94
+                },
+                {
+                  "type": "text",
+                  "id": "x5iVfj",
+                  "name": "Subhead",
+                  "fill": "#FFFFFFBF",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "폴더와 태그로 알아서 정리돼요",
+                  "lineHeight": 1.45,
+                  "textAlign": "center",
+                  "fontFamily": "$font",
+                  "fontSize": 44.67,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "j4vA9K",
+              "name": "Device",
+              "fill": "$bezel",
+              "cornerRadius": 104.87,
+              "effect": {
+                "type": "shadow",
+                "shadowType": "outer",
+                "color": "#0A174D80",
+                "offset": {
+                  "x": 0,
+                  "y": 38.84
+                },
+                "blur": 106.81
+              },
+              "padding": 11.65,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "WimnC",
+                  "name": "Screenshot",
+                  "clip": true,
+                  "width": 932.17,
+                  "height": 2024.57,
+                  "fill": "#F2F5FC",
+                  "cornerRadius": 93.22,
+                  "layout": "none",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "kBilV",
+                      "x": 0,
+                      "y": 0,
+                      "name": "Slice Content",
+                      "width": 932.17,
+                      "height": 1413.36,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "design/AppStore/screens/02-library.png",
+                        "mode": "stretch",
+                        "transform": [
+                          1,
+                          0,
+                          0,
+                          1.434,
+                          0,
+                          0
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "QqxO6",
+              "layoutPosition": "absolute",
+              "x": 169.93,
+              "y": 1951.74,
+              "name": "Callout Tags",
+              "rotation": 2,
+              "fill": "#FFFFFF",
+              "cornerRadius": 46.61,
+              "effect": {
+                "type": "shadow",
+                "shadowType": "outer",
+                "color": "#0A174D59",
+                "offset": {
+                  "x": 0,
+                  "y": 27.19
+                },
+                "blur": 67.97
+              },
+              "layout": "vertical",
+              "gap": 33.01,
+              "padding": [
+                42.72,
+                46.61
+              ],
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "F8cwjy",
+                  "name": "Head Row",
+                  "gap": 29.13,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "x5Oz4p",
+                      "name": "Icon Box",
+                      "width": 104.87,
+                      "height": 104.87,
+                      "fill": "$main",
+                      "cornerRadius": 27.19,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "lTRuu",
+                          "width": 54.38,
+                          "height": 54.38,
+                          "icon": "folder-open",
+                          "library": "lucide",
+                          "fill": "#FFFFFF"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "p2vSCW",
+                      "layout": "vertical",
+                      "gap": 5.83,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "rOZSe",
+                          "fill": "$text",
+                          "content": "폴더 4개 · 태그 7개",
+                          "fontFamily": "$font",
+                          "fontSize": 54.38,
+                          "fontWeight": "700"
+                        },
+                        {
+                          "type": "text",
+                          "id": "NchJ3",
+                          "fill": "$text2",
+                          "content": "링크마다 폴더와 태그로 분류",
+                          "fontFamily": "$font",
+                          "fontSize": 34.96,
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "XaTi5",
+                  "name": "Chip Rows",
+                  "layout": "vertical",
+                  "gap": 15.54,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "wILin",
+                      "gap": 13.59,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "qUSAc",
+                          "name": "Tag Chip",
+                          "fill": "$tint",
+                          "cornerRadius": 970.04,
+                          "gap": 9.71,
+                          "padding": [
+                            13.59,
+                            27.19
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "b3FDK",
+                              "fill": "$main",
+                              "content": "#읽을거리",
+                              "fontFamily": "$font",
+                              "fontSize": 34.96,
+                              "fontWeight": "600"
+                            },
+                            {
+                              "type": "text",
+                              "id": "ONcdJ",
+                              "fill": "$text2",
+                              "content": "4",
+                              "fontFamily": "$font",
+                              "fontSize": 31.07,
+                              "fontWeight": "600"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "toRck",
+                          "name": "Tag Chip",
+                          "fill": "$tint",
+                          "cornerRadius": 970.04,
+                          "gap": 9.71,
+                          "padding": [
+                            13.59,
+                            27.19
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "S0LxQ",
+                              "fill": "$main",
+                              "content": "#디자인영감",
+                              "fontFamily": "$font",
+                              "fontSize": 34.96,
+                              "fontWeight": "600"
+                            },
+                            {
+                              "type": "text",
+                              "id": "li4hy",
+                              "fill": "$text2",
+                              "content": "3",
+                              "fontFamily": "$font",
+                              "fontSize": 31.07,
+                              "fontWeight": "600"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "c9sk70",
+                          "name": "Tag Chip",
+                          "fill": "$tint",
+                          "cornerRadius": 970.04,
+                          "gap": 9.71,
+                          "padding": [
+                            13.59,
+                            27.19
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "twM6s",
+                              "fill": "$main",
+                              "content": "#스위프트",
+                              "fontFamily": "$font",
+                              "fontSize": 34.96,
+                              "fontWeight": "600"
+                            },
+                            {
+                              "type": "text",
+                              "id": "RkeLu",
+                              "fill": "$text2",
+                              "content": "2",
+                              "fontFamily": "$font",
+                              "fontSize": 31.07,
+                              "fontWeight": "600"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "EDo3E",
+                      "gap": 13.59,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "AQt2A",
+                          "name": "Tag Chip",
+                          "fill": "$tint",
+                          "cornerRadius": 970.04,
+                          "gap": 9.71,
+                          "padding": [
+                            13.59,
+                            27.19
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "WhEaV",
+                              "fill": "$main",
+                              "content": "#맛집",
+                              "fontFamily": "$font",
+                              "fontSize": 34.96,
+                              "fontWeight": "600"
+                            },
+                            {
+                              "type": "text",
+                              "id": "Ch6rk",
+                              "fill": "$text2",
+                              "content": "2",
+                              "fontFamily": "$font",
+                              "fontSize": 31.07,
+                              "fontWeight": "600"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "WHHJE",
+                          "name": "Tag Chip",
+                          "fill": "$tint",
+                          "cornerRadius": 970.04,
+                          "gap": 9.71,
+                          "padding": [
+                            13.59,
+                            27.19
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "xXZMB",
+                              "fill": "$main",
+                              "content": "#가이드",
+                              "fontFamily": "$font",
+                              "fontSize": 34.96,
+                              "fontWeight": "600"
+                            },
+                            {
+                              "type": "text",
+                              "id": "PZMLH",
+                              "fill": "$text2",
+                              "content": "1",
+                              "fontFamily": "$font",
+                              "fontSize": 31.07,
+                              "fontWeight": "600"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "wVGVa",
+                          "name": "Tag Chip",
+                          "fill": "$tint",
+                          "cornerRadius": 970.04,
+                          "gap": 9.71,
+                          "padding": [
+                            13.59,
+                            27.19
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "d2yW1M",
+                              "fill": "$main",
+                              "content": "#동시성",
+                              "fontFamily": "$font",
+                              "fontSize": 34.96,
+                              "fontWeight": "600"
+                            },
+                            {
+                              "type": "text",
+                              "id": "JmnaF",
+                              "fill": "$text2",
+                              "content": "1",
+                              "fontFamily": "$font",
+                              "fontSize": 31.07,
+                              "fontWeight": "600"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "W1Jpnm",
+                          "name": "Tag Chip",
+                          "fill": "$tint",
+                          "cornerRadius": 970.04,
+                          "gap": 9.71,
+                          "padding": [
+                            13.59,
+                            27.19
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "wWS6b",
+                              "fill": "$main",
+                              "content": "#투두",
+                              "fontFamily": "$font",
+                              "fontSize": 34.96,
+                              "fontWeight": "600"
+                            },
+                            {
+                              "type": "text",
+                              "id": "IKVVi",
+                              "fill": "$text2",
+                              "content": "1",
+                              "fontFamily": "$font",
+                              "fontSize": 31.07,
+                              "fontWeight": "600"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "AjrRl",
+          "x": 11080,
+          "y": 10900,
+          "name": "App Store · 05 검색 6.3in",
+          "clip": true,
+          "width": 1206,
+          "height": 2622,
+          "fill": {
+            "type": "gradient",
+            "gradientType": "linear",
+            "enabled": true,
+            "rotation": 180,
+            "size": {
+              "height": 1
+            },
+            "colors": [
+              {
+                "color": "$store-hero-top",
+                "position": 0
+              },
+              {
+                "color": "$store-hero-bottom",
+                "position": 1
+              }
+            ]
+          },
+          "layout": "vertical",
+          "gap": 93.22,
+          "padding": [
+            145.65,
+            77.68,
+            0,
+            77.68
+          ],
+          "alignItems": "center",
+          "children": [
+            {
+              "type": "frame",
+              "id": "K3WAU",
+              "name": "Header",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 27.19,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "YYfsH",
+                  "name": "Pill",
+                  "fill": "#FFFFFF2E",
+                  "cornerRadius": 970.04,
+                  "padding": [
+                    15.54,
+                    36.9
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "AJdGn",
+                      "name": "Pill Label",
+                      "fill": "#FFFFFF",
+                      "content": "제목 · 메모 · 태그 검색",
+                      "fontFamily": "$font",
+                      "fontSize": 40.78,
+                      "fontWeight": "600"
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "KfezH",
+                  "name": "Headline",
+                  "fill": "#FFFFFF",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "기억나는 단어\n하나면 충분해요",
+                  "lineHeight": 1.22,
+                  "textAlign": "center",
+                  "fontFamily": "$font",
+                  "fontSize": 106.81,
+                  "fontWeight": "700",
+                  "letterSpacing": -1.94
+                },
+                {
+                  "type": "text",
+                  "id": "JnSDW",
+                  "name": "Subhead",
+                  "fill": "#FFFFFFBF",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "제목·메모·태그를 한 번에 찾아 줘요",
+                  "lineHeight": 1.45,
+                  "textAlign": "center",
+                  "fontFamily": "$font",
+                  "fontSize": 44.67,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "mRB21",
+              "name": "Device",
+              "fill": "$bezel",
+              "cornerRadius": 104.87,
+              "effect": {
+                "type": "shadow",
+                "shadowType": "outer",
+                "color": "#0A174D80",
+                "offset": {
+                  "x": 0,
+                  "y": 38.84
+                },
+                "blur": 106.81
+              },
+              "padding": 11.65,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "eujbf",
+                  "name": "Screenshot",
+                  "clip": true,
+                  "width": 932.17,
+                  "height": 2024.57,
+                  "fill": "#F2F5FC",
+                  "cornerRadius": 93.22,
+                  "layout": "none",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "WeeWf",
+                      "x": 0,
+                      "y": 0,
+                      "name": "Slice Content",
+                      "width": 932.17,
+                      "height": 1413.36,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "design/AppStore/screens/04-search.png",
+                        "mode": "stretch",
+                        "transform": [
+                          1,
+                          0,
+                          0,
+                          1.434,
+                          0,
+                          0
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "kB0iI",
+              "layoutPosition": "absolute",
+              "x": 88.36,
+              "y": 1670.14,
+              "name": "Callout Search",
+              "rotation": -2,
+              "width": 1029.28,
+              "fill": "#FFFFFF",
+              "cornerRadius": 46.61,
+              "effect": {
+                "type": "shadow",
+                "shadowType": "outer",
+                "color": "#0A174D59",
+                "offset": {
+                  "x": 0,
+                  "y": 27.19
+                },
+                "blur": 67.97
+              },
+              "layout": "vertical",
+              "gap": 33.01,
+              "padding": [
+                42.72,
+                46.61
+              ],
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "RZIP0",
+                  "name": "Search Field",
+                  "width": "fill_container",
+                  "fill": "#F2F5FC",
+                  "cornerRadius": 970.04,
+                  "gap": 17.48,
+                  "padding": [
+                    23.3,
+                    34.96
+                  ],
+                  "justifyContent": "space_between",
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "GJ3l7",
+                      "gap": 17.48,
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "c9wwMR",
+                          "width": 44.67,
+                          "height": 44.67,
+                          "icon": "search",
+                          "library": "lucide",
+                          "fill": "$text2"
+                        },
+                        {
+                          "type": "text",
+                          "id": "hOMA0",
+                          "fill": "$text",
+                          "content": "swift",
+                          "fontFamily": "$font",
+                          "fontSize": 48.55,
+                          "fontWeight": "600"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "d66Npq",
+                      "fill": "$main",
+                      "content": "결과 2개",
+                      "fontFamily": "$font",
+                      "fontSize": 34.96,
+                      "fontWeight": "700"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "bhes7",
+                  "name": "Result Row",
+                  "width": "fill_container",
+                  "gap": 25.25,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "sPIxA",
+                      "width": 93.22,
+                      "height": 93.22,
+                      "fill": "$tint",
+                      "cornerRadius": 25.25,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "RYhe0",
+                          "width": 46.61,
+                          "height": 46.61,
+                          "icon": "code",
+                          "library": "lucide",
+                          "fill": "$main"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Y7kysN",
+                      "layout": "vertical",
+                      "gap": 7.77,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "p8g07",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "q24Em",
+                              "fill": "$main",
+                              "content": "Swift",
+                              "fontFamily": "$font",
+                              "fontSize": 44.67,
+                              "fontWeight": "700"
+                            },
+                            {
+                              "type": "text",
+                              "id": "WhSpd",
+                              "fill": "$text",
+                              "content": "UI 애니메이션 레시피",
+                              "fontFamily": "$font",
+                              "fontSize": 44.67,
+                              "fontWeight": "600"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "EXOJh",
+                          "fill": "$text2",
+                          "content": "swiftwithmajid.com · 개발",
+                          "fontFamily": "$font",
+                          "fontSize": 31.07,
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "N9KIn",
+                  "name": "Result Row",
+                  "width": "fill_container",
+                  "gap": 25.25,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "MRziB",
+                      "width": 93.22,
+                      "height": 93.22,
+                      "fill": "$tint",
+                      "cornerRadius": 25.25,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "h8N6lc",
+                          "width": 46.61,
+                          "height": 46.61,
+                          "icon": "code",
+                          "library": "lucide",
+                          "fill": "$main"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "pZfyt",
+                      "layout": "vertical",
+                      "gap": 7.77,
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "ozNDf",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "JtkG8",
+                              "fill": "$main",
+                              "content": "Swift",
+                              "fontFamily": "$font",
+                              "fontSize": 44.67,
+                              "fontWeight": "700"
+                            },
+                            {
+                              "type": "text",
+                              "id": "A7kxk",
+                              "fill": "$text",
+                              "content": " Concurrency 완벽 가이드",
+                              "fontFamily": "$font",
+                              "fontSize": 44.67,
+                              "fontWeight": "600"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "T1CkX",
+                          "fill": "$text2",
+                          "content": "developer.apple.com · 개발",
+                          "fontFamily": "$font",
+                          "fontSize": 31.07,
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "jfAnT",
+          "x": 12600,
+          "y": 10900,
+          "name": "App Store · 06 내 정보 6.3in",
+          "clip": true,
+          "width": 1206,
+          "height": 2622,
+          "fill": {
+            "type": "gradient",
+            "gradientType": "linear",
+            "enabled": true,
+            "rotation": 180,
+            "size": {
+              "height": 1
+            },
+            "colors": [
+              {
+                "color": "$store-hero-top",
+                "position": 0
+              },
+              {
+                "color": "$store-hero-bottom",
+                "position": 1
+              }
+            ]
+          },
+          "layout": "vertical",
+          "gap": 93.22,
+          "padding": [
+            145.65,
+            77.68,
+            0,
+            77.68
+          ],
+          "alignItems": "center",
+          "children": [
+            {
+              "type": "frame",
+              "id": "yXN5D",
+              "name": "Header",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 27.19,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "Uj06Q",
+                  "name": "Pill",
+                  "fill": "#FFFFFF2E",
+                  "cornerRadius": 970.04,
+                  "padding": [
+                    15.54,
+                    36.9
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "odCHM",
+                      "name": "Pill Label",
+                      "fill": "#FFFFFF",
+                      "content": "주간 리포트",
+                      "fontFamily": "$font",
+                      "fontSize": 40.78,
+                      "fontWeight": "600"
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "UNUpH",
+                  "name": "Headline",
+                  "fill": "#FFFFFF",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "이번 주,\n얼마나 읽었을까",
+                  "lineHeight": 1.22,
+                  "textAlign": "center",
+                  "fontFamily": "$font",
+                  "fontSize": 106.81,
+                  "fontWeight": "700",
+                  "letterSpacing": -1.94
+                },
+                {
+                  "type": "text",
+                  "id": "aP9n5",
+                  "name": "Subhead",
+                  "fill": "#FFFFFFBF",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "읽은 만큼 수집가 배지가 자라요",
+                  "lineHeight": 1.45,
+                  "textAlign": "center",
+                  "fontFamily": "$font",
+                  "fontSize": 44.67,
+                  "fontWeight": "normal"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "yUwpn",
+              "name": "Device",
+              "fill": "$bezel",
+              "cornerRadius": 104.87,
+              "effect": {
+                "type": "shadow",
+                "shadowType": "outer",
+                "color": "#0A174D80",
+                "offset": {
+                  "x": 0,
+                  "y": 38.84
+                },
+                "blur": 106.81
+              },
+              "padding": 11.65,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "saB7E",
+                  "name": "Screenshot",
+                  "clip": true,
+                  "width": 932.17,
+                  "height": 2024.57,
+                  "fill": "#F2F5FC",
+                  "cornerRadius": 93.22,
+                  "layout": "none",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "Etp2m",
+                      "x": 0,
+                      "y": 0,
+                      "name": "Slice Content",
+                      "width": 932.17,
+                      "height": 1279.18,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "design/AppStore/screens/05-profile.png",
+                        "mode": "stretch",
+                        "transform": [
+                          1,
+                          0,
+                          0,
+                          1.5845303867403315,
+                          0,
+                          0
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "XBKiV",
+              "layoutPosition": "absolute",
+              "x": 88.36,
+              "y": 2039.13,
+              "name": "Callout Collector",
+              "rotation": 2,
+              "width": 1029.28,
+              "fill": "#FFFFFF",
+              "cornerRadius": 46.61,
+              "effect": {
+                "type": "shadow",
+                "shadowType": "outer",
+                "color": "#0A174D59",
+                "offset": {
+                  "x": 0,
+                  "y": 27.19
+                },
+                "blur": 67.97
+              },
+              "layout": "vertical",
+              "gap": 33.01,
+              "padding": [
+                42.72,
+                46.61
+              ],
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "a5c1m",
+                  "name": "Head Row",
+                  "gap": 29.13,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "T8qpqA",
+                      "name": "Icon Box",
+                      "width": 104.87,
+                      "height": 104.87,
+                      "fill": "$main",
+                      "cornerRadius": 27.19,
+                      "justifyContent": "center",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "rkzyu",
+                          "width": 54.38,
+                          "height": 54.38,
+                          "icon": "award",
+                          "library": "lucide",
+                          "fill": "#FFFFFF"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Pdg6Y",
+                      "layout": "vertical",
+                      "gap": 5.83,
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "INcK7",
+                          "fill": "$text",
+                          "content": "부지런한 갈피 수집가",
+                          "fontFamily": "$font",
+                          "fontSize": 54.38,
+                          "fontWeight": "700"
+                        },
+                        {
+                          "type": "text",
+                          "id": "jQPAX",
+                          "fill": "$text2",
+                          "content": "읽은 갈피가 쌓일수록 자라는 배지",
+                          "fontFamily": "$font",
+                          "fontSize": 34.96,
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "FMGba",
+                  "name": "Stats",
+                  "width": "fill_container",
+                  "gap": 17.48,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "jRGIq",
+                      "name": "Stat",
+                      "width": "fill_container",
+                      "fill": "$aibox",
+                      "cornerRadius": 27.19,
+                      "layout": "vertical",
+                      "gap": 3.88,
+                      "padding": [
+                        21.36,
+                        0
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "M8ZaAL",
+                          "fill": "$main",
+                          "content": "8",
+                          "fontFamily": "$font",
+                          "fontSize": 62.14,
+                          "fontWeight": "700"
+                        },
+                        {
+                          "type": "text",
+                          "id": "eayeV",
+                          "fill": "$text2",
+                          "content": "저장",
+                          "fontFamily": "$font",
+                          "fontSize": 33.01,
+                          "fontWeight": "600"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "PWw6f",
+                      "name": "Stat",
+                      "width": "fill_container",
+                      "fill": "$aibox",
+                      "cornerRadius": 27.19,
+                      "layout": "vertical",
+                      "gap": 3.88,
+                      "padding": [
+                        21.36,
+                        0
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "lTYFU",
+                          "fill": "$main",
+                          "content": "5",
+                          "fontFamily": "$font",
+                          "fontSize": 62.14,
+                          "fontWeight": "700"
+                        },
+                        {
+                          "type": "text",
+                          "id": "rHNq3",
+                          "fill": "$text2",
+                          "content": "읽음",
+                          "fontFamily": "$font",
+                          "fontSize": 33.01,
+                          "fontWeight": "600"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "B7Wby",
+                      "name": "Stat",
+                      "width": "fill_container",
+                      "fill": "$aibox",
+                      "cornerRadius": 27.19,
+                      "layout": "vertical",
+                      "gap": 3.88,
+                      "padding": [
+                        21.36,
+                        0
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "aJe2M",
+                          "fill": "$main",
+                          "content": "5일",
+                          "fontFamily": "$font",
+                          "fontSize": 62.14,
+                          "fontWeight": "700"
+                        },
+                        {
+                          "type": "text",
+                          "id": "mzzqW",
+                          "fill": "$text2",
+                          "content": "연속",
+                          "fontFamily": "$font",
+                          "fontSize": 33.01,
+                          "fontWeight": "600"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
         }
       ]
     }
