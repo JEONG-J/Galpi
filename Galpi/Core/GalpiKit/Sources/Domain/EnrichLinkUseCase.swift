@@ -50,19 +50,36 @@ public struct DefaultEnrichLinkUseCase: EnrichLinkUseCase {
             try? repository.save()
         }
 
-        guard includeSummary, link.summary == nil else { return }
+        // 사용자가 쓰거나 지운 요약은 AI 가 덮어쓰지 않는다.
+        guard includeSummary, link.summary == nil, !link.isSummaryWrittenByUser else { return }
 
-        guard let generated = await summaryService.summarize(url: url, title: link.title) else {
-            return
-        }
-        link.summary = generated.summary
+        guard let generated = await summaryService.summarize(
+            url: url, title: link.title, page: nil
+        ) else { return }
 
-        let existing = Set((link.tags ?? []).map(\.name))
-        let added = generated.tagNames
-            .filter { !existing.contains($0) }
-            .compactMap { try? repository.tag(named: $0) }
-        if !added.isEmpty { link.tags = (link.tags ?? []) + added }
-
+        // 요약을 받는 동안 사용자가 직접 썼을 수 있다 — 기다린 뒤 한 번 더 본다.
+        guard link.summary == nil, !link.isSummaryWrittenByUser else { return }
+        applyGeneratedSummary(generated, to: link, repository: repository)
         try? repository.save()
     }
+}
+
+/// AI 요약을 링크에 얹는다 — 요약은 AI 것으로 표시하고, 추천 태그는 없는 것만 더한다.
+///
+/// 저장 직후 보강(`DefaultEnrichLinkUseCase`)과 상세의 다시 요약(`DefaultEditLinkSummaryUseCase`)이
+/// 같이 쓴다. 저장(`save()`)은 호출부가 한다.
+@MainActor
+func applyGeneratedSummary(
+    _ generated: LinkSummary,
+    to link: Link,
+    repository: any LinkRepository
+) {
+    link.summary = generated.summary
+    link.isSummaryWrittenByUser = false
+
+    let existing = Set((link.tags ?? []).map(\.name))
+    let added = generated.tagNames
+        .filter { !existing.contains($0) }
+        .compactMap { try? repository.tag(named: $0) }
+    if !added.isEmpty { link.tags = (link.tags ?? []) + added }
 }

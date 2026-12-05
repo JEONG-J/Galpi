@@ -22,15 +22,19 @@ public struct LinkSummary: Equatable, Sendable {
 
 public protocol LinkSummaryService: Sendable {
     /// 모델을 못 쓰는 기기·지역이면 `nil`. 요약은 부가 기능이라 실패해도 저장 흐름을 막지 않는다.
+    /// 근거로 쓸 본문·설명이 없어도 `nil` 이다 — 제목만 보고 지어내지 않는다.
     /// 실패 이유는 `com.app.galpi` 서브시스템의 `summary` 카테고리 로그에 남는다.
-    func summarize(url: URL, title: String) async -> LinkSummary?
+    ///
+    /// - Parameter page: 이미 받아 둔 페이지 내용(Safari 공유의 렌더된 본문). 있으면 원문을
+    ///   다시 받지 않고 이걸로 요약한다. `nil` 이면 원문을 받아 뽑는다.
+    func summarize(url: URL, title: String, page: LinkPageContent?) async -> LinkSummary?
     var isAvailable: Bool { get }
 }
 
 /// 온디바이스 `SystemLanguageModel` 기반 구현.
 ///
-/// 본문 없이 제목만으로는 쓸 만한 요약이 안 나와서, 원문 HTML 을 한 번 받아 본문 텍스트를
-/// 거칠게 뽑아 넣는다. 파서를 붙이지 않는 건 요약 입력으로는 태그를 턴 평문이면 충분하기 때문이다.
+/// 본문 없이 제목만으로는 쓸 만한 요약이 안 나오고 내용을 지어내기 쉬워서, 원문 HTML 을 한 번
+/// 받아 설명 메타와 본문을 뽑아 넣는다(`LinkPageExtractor`). 근거가 없으면 요약하지 않는다.
 ///
 /// 본문 길이는 **문자 수가 아니라 토큰 예산**으로 정한다 — 세션 컨텍스트 윈도가 토큰 단위고
 /// 한국어는 대략 1자 = 1토큰이라, 문자 수만 보고 넣으면 한국어 문서에서만 윈도를 넘긴다.
@@ -63,7 +67,12 @@ public struct DefaultLinkSummaryService: LinkSummaryService {
     너는 링크 보관함 앱의 요약기다. 문서를 2~3문장 한국어로 요약하고,
     나중에 다시 찾을 때 쓸 검색 키워드를 태그로 3개 뽑는다.
     태그는 '#' 없이 한 단어 또는 짧은 명사구로만 쓴다.
+    주어진 설명과 본문에 있는 내용만 쓴다. 본문에 없는 사실·수치·주장은 쓰지 않는다.
+    근거가 짧으면 요약도 짧게 쓴다.
     """
+
+    /// 같은 문서면 같은 요약이 나오게 한다 — 무작위 샘플링은 없는 내용을 지어낼 여지를 키운다.
+    private static let generationOptions = GenerationOptions(samplingMode: .greedy)
 
     // MARK: - Function
 
@@ -76,22 +85,40 @@ public struct DefaultLinkSummaryService: LinkSummaryService {
         SystemLanguageModel.default.availability == .available
     }
 
-    public func summarize(url: URL, title: String) async -> LinkSummary? {
+    public func summarize(url: URL, title: String, page: LinkPageContent?) async -> LinkSummary? {
         let model = SystemLanguageModel.default
         guard case .available = model.availability else {
             Self.logFailure(unavailable: model.availability)
             return nil
         }
 
-        let heading = title.isEmpty ? url.absoluteString : title
-        let body = await fittedBody(await plainText(of: url), heading: heading, model: model)
-        let prompt = Self.prompt(heading: heading, body: body)
+        let fetched: LinkPageContent? = if let page { page } else { await self.page(of: url) }
+        guard let fetched, let input = LinkPageExtractor.usableInput(fetched) else {
+            Self.logger.notice(
+                """
+                요약 건너뜀 — 근거 부족(본문 \(LinkPageExtractor.minimumBodyLength, privacy: .public)자 \
+                미만·설명 메타 없음, 받은 본문 \(fetched?.body.count ?? 0, privacy: .public)자)
+                """
+            )
+            return nil
+        }
+
+        let heading = title.isEmpty ? (input.title ?? url.absoluteString) : title
+        let description = input.summaryDescription
+        let body = await fittedBody(
+            String(input.body.prefix(maxBodyLength)),
+            heading: heading,
+            description: description,
+            model: model
+        )
+        let prompt = Self.prompt(heading: heading, description: description, body: body)
 
         do {
             let session = LanguageModelSession(instructions: Self.instructions)
             let response = try await session.respond(
                 to: prompt,
-                generating: GeneratedLinkSummary.self
+                generating: GeneratedLinkSummary.self,
+                options: Self.generationOptions
             )
             let generated = response.content
             let tags = generated.tags
@@ -109,12 +136,14 @@ public struct DefaultLinkSummaryService: LinkSummaryService {
         }
     }
 
-    private static func prompt(heading: String, body: String) -> String {
+    /// 본문이 비면 설명만 근거로 삼게 한다 — 예전처럼 "제목만 보고 판단"하라고 하면 지어낸다.
+    private static func prompt(heading: String, description: String?, body: String) -> String {
         """
-        아래 웹 문서를 한국어로 정리해줘.
+        아래 웹 문서를 한국어로 정리해줘. 설명과 본문에 없는 내용은 쓰지 마.
 
         제목: \(heading)
-        본문: \(body.isEmpty ? "(본문을 가져오지 못함 — 제목만 보고 판단)" : body)
+        설명: \(description ?? "(없음)")
+        본문: \(body.isEmpty ? "(없음 — 설명만 근거로 짧게 요약)" : body)
         """
     }
 
@@ -128,6 +157,7 @@ public struct DefaultLinkSummaryService: LinkSummaryService {
     private func fittedBody(
         _ body: String,
         heading: String,
+        description: String?,
         model: SystemLanguageModel
     ) async -> String {
         let budget = model.contextSize - Self.reservedResponseTokens
@@ -135,12 +165,14 @@ public struct DefaultLinkSummaryService: LinkSummaryService {
 
         if #available(iOS 26.4, *) {
             if let fitted = await fittedBodyByTokenCount(
-                body, heading: heading, budget: budget, model: model
+                body, heading: heading, description: description, budget: budget, model: model
             ) {
                 return fitted
             }
         }
-        return Self.fittedBodyByCharacterBudget(body, heading: heading, budget: budget)
+        return Self.fittedBodyByCharacterBudget(
+            body, heading: heading, description: description, budget: budget
+        )
     }
 
     /// 측정한 토큰 수로 줄인다. 측정이 실패하면 `nil` — 호출부가 문자 예산으로 떨어진다.
@@ -148,6 +180,7 @@ public struct DefaultLinkSummaryService: LinkSummaryService {
     private func fittedBodyByTokenCount(
         _ body: String,
         heading: String,
+        description: String?,
         budget: Int,
         model: SystemLanguageModel
     ) async -> String? {
@@ -157,7 +190,7 @@ public struct DefaultLinkSummaryService: LinkSummaryService {
 
         var fitted = body
         for _ in 0..<Self.fitAttemptLimit {
-            let prompt = Self.prompt(heading: heading, body: fitted)
+            let prompt = Self.prompt(heading: heading, description: description, body: fitted)
             guard let promptTokens = try? await model.tokenCount(for: prompt) else { return nil }
 
             let total = promptTokens + instructionTokens
@@ -201,9 +234,11 @@ public struct DefaultLinkSummaryService: LinkSummaryService {
     static func fittedBodyByCharacterBudget(
         _ body: String,
         heading: String,
+        description: String? = nil,
         budget: Int
     ) -> String {
-        let frame = instructions.count + prompt(heading: heading, body: "").count
+        let frame = instructions.count
+            + prompt(heading: heading, description: description, body: "").count
         let remaining = budget - Int((Double(frame) * worstCaseTokensPerCharacter).rounded(.up))
         guard remaining > 0 else { return "" }
 
@@ -264,23 +299,20 @@ public struct DefaultLinkSummaryService: LinkSummaryService {
 
     // MARK: - 본문 추출
 
-    /// HTML 태그를 털어낸 본문. 실패하면 빈 문자열(요약은 제목만 보고 진행한다).
-    private func plainText(of url: URL) async -> String {
-        guard let (data, _) = try? await session.data(from: url),
-              let html = String(data: data, encoding: .utf8) else { return "" }
-
-        let stripped = html
-            .replacingOccurrences(
-                of: "<(script|style)[^>]*>[\\s\\S]*?</\\1>",
-                with: " ",
-                options: [.regularExpression, .caseInsensitive]
-            )
-            .replacingOccurrences(of: "<[^>]+>", with: " ", options: .regularExpression)
-            .replacingOccurrences(of: "&[a-zA-Z#0-9]+;", with: " ", options: .regularExpression)
-            .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-
-        return String(stripped.prefix(maxBodyLength))
+    /// 원문을 받아 설명 메타·본문을 뽑는다. 못 받으면 `nil`.
+    private func page(of url: URL) async -> LinkPageContent? {
+        let fetchURL = LinkPageExtractor.fetchURL(for: url)
+        guard let (data, response) = try? await session.data(from: fetchURL) else {
+            Self.logger.notice("요약 원문 받기 실패")
+            return nil
+        }
+        guard let html = LinkPageExtractor.decode(
+            data, textEncodingName: response.textEncodingName
+        ) else {
+            Self.logger.notice("요약 원문 디코딩 실패")
+            return nil
+        }
+        return LinkPageExtractor.page(fromHTML: html)
     }
 }
 

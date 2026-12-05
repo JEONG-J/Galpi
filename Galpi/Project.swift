@@ -117,10 +117,16 @@ let project = Project(
                                 "NSExtensionActivationSupportsWebPageWithMaxCount": 1,
                                 "NSExtensionActivationSupportsText": true,
                             ],
+                            // Safari 공유 때 렌더된 본문을 받아 요약 근거로 쓴다(확장자 없이 적는다).
+                            // 다른 앱의 공유에는 돌지 않아 그때는 URL 만 온다.
+                            "NSExtensionJavaScriptPreprocessingFile": "GalpiSharePreprocessing",
                         ],
                     ],
                 ]
             ),
+            resources: [
+                "Galpi/ShareExtension/Resources/GalpiSharePreprocessing.js",
+            ],
             buildableFolders: [
                 "Galpi/ShareExtension/Sources",
             ],
