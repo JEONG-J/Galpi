@@ -51,7 +51,7 @@ private struct CountingSummaryService: LinkSummaryService {
 
     var isAvailable: Bool { true }
 
-    func summarize(url: URL, title: String) async -> LinkSummary? {
+    func summarize(url: URL, title: String, page: LinkPageContent?) async -> LinkSummary? {
         await counter.increment()
         return nil
     }

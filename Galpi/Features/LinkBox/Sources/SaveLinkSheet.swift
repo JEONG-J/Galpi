@@ -23,7 +23,8 @@ public final class SaveLinkViewModel {
     private(set) var thumbnailData: Data?
     private(set) var folders: [Folder] = []
     private(set) var suggestedTags: [String] = []
-    private(set) var isSuggestingTags = false
+    /// AI 요약·추천 태그를 받는 중. 요약 칸은 진행 상태로, 태그 머리는 작은 스피너로 보인다.
+    private(set) var isSummarizing = false
     private(set) var duplicateLinkID: UUID?
 
     /// 폴더 생성 폼이 카드 안에 열려 있는지. 본문 분기·끌어 닫기 차단이 같은 값을 본다.
@@ -37,17 +38,24 @@ public final class SaveLinkViewModel {
     var selectedTags: Set<String> = []
     var memo = ""
 
+    /// 요약 칸의 내용. AI 초안이 오면 채우고, 사용자가 고치면 그대로 사용자 요약이 된다.
+    var summaryDraft = ""
+
     var draftFolderName = ""
     var draftFolderPalette: FolderPalette = .blue
     var draftFolderIconName = "folder"
 
     /// 시트에서 이미 받아 둔 요약. 저장 시점에 링크로 옮겨 같은 URL 을 두 번 요약하지 않는다.
-    private var preparedSummary: LinkSummary?
+    private(set) var preparedSummary: LinkSummary?
+
+    /// Safari 공유가 넘긴 렌더된 페이지 내용. 있으면 요약이 원문을 다시 받지 않는다.
+    private let page: LinkPageContent?
 
     // MARK: - Function
 
-    public init(urlString: String, useCases: GalpiUseCases) {
+    public init(urlString: String, page: LinkPageContent? = nil, useCases: GalpiUseCases) {
         self.urlString = urlString
+        self.page = page
         self.useCases = useCases
         self.selectedFolderID = useCases.settings.defaultFolderID
     }
@@ -62,6 +70,21 @@ public final class SaveLinkViewModel {
 
     /// `displayTitle` 의 VoiceOver 용 — 폭 없는 공백 없이 원래 제목 또는 호스트.
     var spokenTitle: String { title.isEmpty ? host : title }
+
+    /// AI 초안과 다르게 고쳤는지. 고친 순간부터 사용자 요약이다 — 다 지워도 마찬가지다.
+    var isSummaryEditedByUser: Bool {
+        trimmedSummaryDraft != (preparedSummary?.summary ?? "")
+    }
+
+    /// 요약 칸 머리 문구. AI 초안 그대로면 "AI 요약", 고쳤으면 "내 요약", 초안이 없으면 직접 쓰기.
+    var summaryLabel: String {
+        if isSummaryEditedByUser { return "내 요약" }
+        return preparedSummary == nil ? "요약 직접 쓰기" : "AI 요약"
+    }
+
+    private var trimmedSummaryDraft: String {
+        summaryDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
 
     var selectedFolderName: String {
         folders.first { $0.id == selectedFolderID }?.name ?? Folder.unfiledName
@@ -93,16 +116,19 @@ public final class SaveLinkViewModel {
             title = metadata.title ?? ""
             thumbnailData = metadata.thumbnailData
         }
+        if title.isEmpty, let pageTitle = page?.title { title = pageTitle }
 
         guard useCases.settings.isAIOrganizeEnabled, useCases.summaryService.isAvailable else {
             return
         }
-        isSuggestingTags = true
-        let generated = await useCases.summaryService.summarize(url: url, title: title)
-        isSuggestingTags = false
+        isSummarizing = true
+        let generated = await useCases.summaryService.summarize(url: url, title: title, page: page)
+        isSummarizing = false
 
         guard let generated else { return }
         preparedSummary = generated
+        // 생성 중에는 요약 칸이 진행 상태라 입력이 없다 — 덮어써도 사용자 글이 사라지지 않는다.
+        summaryDraft = generated.summary
         let merged = generated.tagNames + suggestedTags.filter { !generated.tagNames.contains($0) }
         suggestedTags = Array(merged.prefix(5))
         selectedTags.formUnion(generated.tagNames)
@@ -144,12 +170,20 @@ public final class SaveLinkViewModel {
     /// 한 번 더** 받아 요약한다(저장 1회당 모델·네트워크 2회). 여기서 채워 두면 그 가드가 바로
     /// 끝나고, 공유 확장처럼 뒤 작업이 끊기는 환경에서도 제목·썸네일이 남는다.
     /// 시트가 아직 값을 못 받았으면 아무것도 안 하고, 채우기는 enrich 가 그대로 맡는다.
+    ///
+    /// 사용자가 쓰거나 고친 요약은 사용자 요약으로 표시해 enrich 가 덮어쓰지 않게 한다.
+    /// AI 초안을 다 지웠으면 요약 없이 사용자 몫으로 남긴다 — 지운 걸 AI 가 다시 채우지 않는다.
     private func applyPreparedValues(to linkID: UUID) {
         guard let link = try? useCases.repository.link(id: linkID) else { return }
 
         if link.title.isEmpty, !title.isEmpty { link.title = title }
         if link.thumbnailData == nil { link.thumbnailData = thumbnailData }
-        if link.summary == nil, let preparedSummary { link.summary = preparedSummary.summary }
+        if isSummaryEditedByUser {
+            link.summary = trimmedSummaryDraft.isEmpty ? nil : trimmedSummaryDraft
+            link.isSummaryWrittenByUser = true
+        } else if link.summary == nil, let preparedSummary {
+            link.summary = preparedSummary.summary
+        }
         try? useCases.repository.save()
     }
 
@@ -220,12 +254,13 @@ public struct SaveLinkSheet: View {
 
     public init(
         urlString: String,
+        page: LinkPageContent? = nil,
         useCases: GalpiUseCases,
         opensExistingLink: Bool = true,
         onFinish: @escaping (SaveLinkOutcome?) -> Void = { _ in }
     ) {
         _viewModel = State(
-            initialValue: SaveLinkViewModel(urlString: urlString, useCases: useCases)
+            initialValue: SaveLinkViewModel(urlString: urlString, page: page, useCases: useCases)
         )
         self.opensExistingLink = opensExistingLink
         self.onFinish = onFinish
@@ -278,6 +313,7 @@ public struct SaveLinkSheet: View {
             }
             .padding(.top, 4)
         } else {
+            summaryField
             folderRow
             tagSection
             memoField
@@ -365,6 +401,54 @@ public struct SaveLinkSheet: View {
         .background(GalpiColor.aiBox, in: .rect(cornerRadius: 16))
     }
 
+    /// 이 링크가 무슨 내용인지 — AI 초안을 고치거나 직접 쓴다. 메모(내 생각)와 칸을 나눈다.
+    ///
+    /// 여러 줄 입력이라 글이 길면 칸과 시트가 함께 늘어난다(시트 높이는 콘텐츠를 따른다).
+    @ViewBuilder
+    private var summaryField: some View {
+        if viewModel.isSummarizing {
+            HStack(spacing: 10) {
+                ProgressView()
+                Text("요약하는 중…")
+                    .galpiFont(13, .semibold)
+                    .foregroundStyle(GalpiColor.main)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+            }
+            .padding(12)
+            .frame(minHeight: 44)
+            .background(GalpiColor.aiBox, in: .rect(cornerRadius: 16))
+            .accessibilityElement(children: .combine)
+        } else {
+            let isAIDraft = viewModel.preparedSummary != nil && !viewModel.isSummaryEditedByUser
+            VStack(alignment: .leading, spacing: 9) {
+                HStack(spacing: 5) {
+                    Image(systemName: isAIDraft ? "sparkles" : "text.alignleft")
+                        .font(.system(size: 12, weight: .semibold))
+                        .accessibilityHidden(true)
+                    Text(viewModel.summaryLabel)
+                        .galpiFont(13, .semibold)
+                }
+                .foregroundStyle(isAIDraft ? GalpiColor.main : GalpiColor.textSecondary)
+
+                TextField(
+                    "이 링크가 무슨 내용인지 적어두세요 (선택)",
+                    text: $viewModel.summaryDraft,
+                    axis: .vertical
+                )
+                    .galpiFont(14, .medium)
+                    .foregroundStyle(GalpiColor.text)
+                    .padding(12)
+                    .frame(minHeight: 44)
+                    .background(
+                        isAIDraft ? GalpiColor.aiBox : GalpiColor.background,
+                        in: .rect(cornerRadius: 16)
+                    )
+                    .accessibilityLabel(viewModel.summaryLabel)
+            }
+        }
+    }
+
     /// 저장하는 순간 남기는 한 줄 메모. 긴 메모는 상세 화면의 메모 편집이 받는다.
     private var memoField: some View {
         VStack(alignment: .leading, spacing: 9) {
@@ -372,7 +456,7 @@ public struct SaveLinkSheet: View {
                 .galpiFont(13, .semibold)
                 .foregroundStyle(GalpiColor.textSecondary)
 
-            TextField("왜 저장했는지 한 줄 남겨두면 나중에 찾기 쉬워요", text: $viewModel.memo)
+            TextField("내 생각이나 저장한 이유를 남겨두세요", text: $viewModel.memo)
                 .galpiFont(14, .medium)
                 .foregroundStyle(GalpiColor.text)
                 .submitLabel(.done)
@@ -457,14 +541,14 @@ public struct SaveLinkSheet: View {
 
     @ViewBuilder
     private var tagSection: some View {
-        if !viewModel.suggestedTags.isEmpty || viewModel.isSuggestingTags {
+        if !viewModel.suggestedTags.isEmpty || viewModel.isSummarizing {
             VStack(alignment: .leading, spacing: 9) {
                 HStack(spacing: 5) {
                     Image(systemName: "sparkles")
                         .font(.system(size: 12, weight: .semibold))
                     Text("추천 태그")
                         .galpiFont(13, .semibold)
-                    if viewModel.isSuggestingTags {
+                    if viewModel.isSummarizing {
                         ProgressView().controlSize(.mini)
                     }
                 }

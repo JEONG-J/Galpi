@@ -52,22 +52,50 @@ final class ShareViewController: UIViewController {
 
     /// `store` 가 이미 돌고 있으므로 전체 대기는 `max(URL 추출, 스토어 오픈)` 이다.
     private func loadContent() async -> ShareContent {
-        guard let urlString = await extractURLString() else {
+        let preprocessed = await extractPreprocessedPage()
+        // JS 결과의 URL 은 대체용이다 — 공유 아이템이 넘긴 URL 이 늘 먼저다.
+        guard let urlString = await extractURLString() ?? preprocessed?.urlString else {
             return .failure(message: "공유한 내용에서 링크를 찾지 못했어요.")
         }
         do {
             let useCases = GalpiUseCases(container: try await store.value)
-            return .save(urlString: urlString, useCases: useCases)
+            return .save(urlString: urlString, page: preprocessed?.page, useCases: useCases)
         } catch {
             return .failure(message: Constants.storeFailure)
         }
     }
 
-    /// 공유 아이템에서 URL 을 뽑는다. URL 첨부가 없으면 텍스트 안의 첫 링크를 쓴다.
-    private func extractURLString() async -> String? {
-        let attachments = (extensionContext?.inputItems as? [NSExtensionItem])?
+    private var attachments: [NSItemProvider] {
+        (extensionContext?.inputItems as? [NSExtensionItem])?
             .compactMap(\.attachments)
             .flatMap { $0 } ?? []
+    }
+
+    /// Safari 가 `GalpiSharePreprocessing.js` 를 돌려 넘긴 렌더된 페이지 내용.
+    /// 다른 앱의 공유에는 이 첨부가 없어 `nil` 이다.
+    private func extractPreprocessedPage() async -> (urlString: String?, page: LinkPageContent)? {
+        for provider in attachments
+        where provider.hasItemConformingToTypeIdentifier(UTType.propertyList.identifier) {
+            guard let item = try? await provider.loadItem(
+                forTypeIdentifier: UTType.propertyList.identifier
+            ) as? NSDictionary,
+                let results = item[NSExtensionJavaScriptPreprocessingResultsKey] as? NSDictionary
+            else { continue }
+
+            let value = { (key: String) in results[key] as? String }
+            let page = LinkPageContent(
+                title: value(PreprocessingKey.title),
+                summaryDescription: value(PreprocessingKey.description),
+                body: value(PreprocessingKey.body) ?? ""
+            )
+            return (value(PreprocessingKey.url), page)
+        }
+        return nil
+    }
+
+    /// 공유 아이템에서 URL 을 뽑는다. URL 첨부가 없으면 텍스트 안의 첫 링크를 쓴다.
+    private func extractURLString() async -> String? {
+        let attachments = attachments
 
         for provider in attachments
         where provider.hasItemConformingToTypeIdentifier(UTType.url.identifier) {
@@ -103,7 +131,7 @@ final class ShareViewController: UIViewController {
 
 /// 확장이 띄울 화면 — 저장 카드이거나, 띄울 수 없는 이유.
 private enum ShareContent {
-    case save(urlString: String, useCases: GalpiUseCases)
+    case save(urlString: String, page: LinkPageContent?, useCases: GalpiUseCases)
     case failure(message: String)
 }
 
@@ -123,8 +151,10 @@ private struct ShareRootView: View {
     var body: some View {
         Group {
             switch content {
-            case .save(let urlString, let useCases):
-                SaveLinkSheetHost(urlString: urlString, useCases: useCases, onFinish: onFinish)
+            case .save(let urlString, let page, let useCases):
+                SaveLinkSheetHost(
+                    urlString: urlString, page: page, useCases: useCases, onFinish: onFinish
+                )
             case .failure(let message):
                 ShareFailureView(message: message, onClose: onFinish)
             case nil:
@@ -169,15 +199,30 @@ private struct ShareFailureView: View {
 private struct SaveLinkSheetHost: View {
 
     let urlString: String
+    let page: LinkPageContent?
     let useCases: GalpiUseCases
     let onFinish: () -> Void
 
     var body: some View {
         // 표시된 시트가 아니라 `dismiss` 는 아무 일도 안 한다 — 저장·닫기는 `onFinish` 가 끝낸다.
-        SaveLinkSheet(urlString: urlString, useCases: useCases, opensExistingLink: false) { _ in
+        SaveLinkSheet(
+            urlString: urlString,
+            page: page,
+            useCases: useCases,
+            opensExistingLink: false
+        ) { _ in
             onFinish()
         }
     }
+}
+
+/// `GalpiSharePreprocessing.js` 가 `completionFunction` 에 넘기는 키.
+fileprivate enum PreprocessingKey {
+
+    static let url = "url"
+    static let title = "title"
+    static let description = "description"
+    static let body = "body"
 }
 
 fileprivate enum Constants {

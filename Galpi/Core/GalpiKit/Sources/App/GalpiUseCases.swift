@@ -33,6 +33,7 @@ public final class GalpiUseCases {
     public let manageFolder: any ManageFolderUseCase
     public let weeklyReport: any WeeklyReportUseCase
     public let enrichLink: any EnrichLinkUseCase
+    public let editSummary: any EditLinkSummaryUseCase
     public let spotlightIndex: any SpotlightIndexUseCase
 
     public let metadataService: any LinkMetadataService
@@ -67,6 +68,10 @@ public final class GalpiUseCases {
         enrichLink = DefaultEnrichLinkUseCase(
             repository: repository,
             metadataService: metadataService,
+            summaryService: summaryService
+        )
+        editSummary = DefaultEditLinkSummaryUseCase(
+            repository: repository,
             summaryService: summaryService
         )
         self.spotlightIndex = spotlightIndex
@@ -142,6 +147,7 @@ public final class GalpiUseCases {
     }
 
     /// 제목이 비었거나(항상) 요약이 없는(AI 자동 정리가 켜져 있을 때) 갈피를 다시 채운다.
+    /// 사용자가 지운 요약(`isSummaryWrittenByUser`)은 비어 있어도 고르지 않는다.
     ///
     /// `DefaultEnrichLinkUseCase` 가 값이 이미 있으면 받아오지 않아 멱등하다. 한 번에 처리할
     /// 건수에 상한을 두어 포그라운드 진입을 붙잡지 않는다 — 남은 건은 다음 진입이 맡는다.
@@ -153,7 +159,10 @@ public final class GalpiUseCases {
         let targets = ((try? repository.links(
             matching: .all, includeArchived: false, limit: nil
         )) ?? [])
-            .filter { $0.title.isEmpty || (includeSummary && $0.summary == nil) }
+            .filter {
+                $0.title.isEmpty
+                    || (includeSummary && $0.summary == nil && !$0.isSummaryWrittenByUser)
+            }
             .prefix(CatchUp.backfillLimit)
             .map(\.id)
 

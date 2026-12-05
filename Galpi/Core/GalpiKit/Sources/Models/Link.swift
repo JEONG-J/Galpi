@@ -26,8 +26,14 @@ public final class Link {
     /// 메타데이터를 아직 못 받았으면 빈 문자열 — 이때 화면은 호스트명을 대신 보여준다.
     public var title: String = ""
 
-    /// AI 요약(설계 §시안 "AI 요약"). 생성 전에는 nil.
+    /// 이 링크가 무슨 내용인지 2~3문장. AI 가 만들거나 사용자가 직접 쓴다. 없으면 nil.
     public var summary: String?
+
+    /// 요약을 사용자가 쓰거나 고쳤는지. `true` 면 AI 가 다시 덮어쓰지 않는다.
+    ///
+    /// 사용자가 요약을 지웠을 때도 `true` 로 남겨 둔다 — 백필이 지운 요약을 되살리지 않게 한다.
+    /// 다시 AI 로 만들기는 사용자가 직접 고를 때만(`EditLinkSummaryUseCase.regenerate`).
+    public var isSummaryWrittenByUser: Bool = false
 
     /// 다운샘플된 썸네일. 원본 이미지는 저장하지 않는다(CloudKit 용량).
     @Attribute(.externalStorage)
@@ -66,6 +72,7 @@ public final class Link {
         urlString: String,
         title: String = "",
         summary: String? = nil,
+        isSummaryWrittenByUser: Bool = false,
         thumbnailData: Data? = nil,
         sourceApp: SourceApp = .web,
         memo: String? = nil,
@@ -82,6 +89,7 @@ public final class Link {
         self.urlString = urlString
         self.title = title
         self.summary = summary
+        self.isSummaryWrittenByUser = isSummaryWrittenByUser
         self.thumbnailData = thumbnailData
         self.sourceAppRawValue = sourceApp.rawValue
         self.memo = memo
