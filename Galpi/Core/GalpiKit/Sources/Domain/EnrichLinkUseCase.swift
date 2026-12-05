@@ -40,7 +40,10 @@ public struct DefaultEnrichLinkUseCase: EnrichLinkUseCase {
     public func execute(linkID: UUID, includeSummary: Bool) async {
         guard let link = try? repository.link(id: linkID), let url = link.url else { return }
 
-        if let metadata = try? await metadataService.fetch(for: url) {
+        // 제목·썸네일이 이미 다 있으면 받아올 게 없다 — 저장 시트가 채워 둔 경우거나 지난
+        // enrich 가 끝낸 경우다. 안 걸러내면 저장 한 번에 원문을 두 번 받는다.
+        if link.title.isEmpty || link.thumbnailData == nil,
+           let metadata = try? await metadataService.fetch(for: url) {
             // 사용자가 그 사이 제목을 고쳤을 수 있으니 비어 있을 때만 채운다.
             if link.title.isEmpty, let title = metadata.title { link.title = title }
             if link.thumbnailData == nil { link.thumbnailData = metadata.thumbnailData }

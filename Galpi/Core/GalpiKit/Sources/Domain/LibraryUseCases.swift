@@ -14,10 +14,23 @@ public enum ManageFolderError: LocalizedError {
     /// 존재하지 않는 폴더를 계속 가리킨다.
     case folderIsDefaultDestination(name: String)
 
+    /// 같은 이름의 폴더가 이미 있다. 비교는 `Folder.nameKey(_:)` 키로 한다.
+    ///
+    /// 태그처럼 조용히 재사용하지 않고 거절하는 이유는, 폴더는 사용자가 이름을 보고 고르는
+    /// 대상이라 두 개가 같은 이름이면 구분할 길이 없기 때문이다.
+    case duplicateName(String)
+
+    /// 이름이 비었다. 입력란의 `disabled` 가 유일한 방어였던 자리를 UseCase 로 내린 것.
+    case emptyName
+
     public var errorDescription: String? {
         switch self {
         case .folderIsDefaultDestination(let name):
             "'\(name)' 폴더는 기본 저장 폴더라 삭제할 수 없어요."
+        case .duplicateName(let name):
+            "'\(name)' 폴더가 이미 있어요."
+        case .emptyName:
+            "폴더 이름을 입력해 주세요."
         }
     }
 
@@ -25,13 +38,21 @@ public enum ManageFolderError: LocalizedError {
         switch self {
         case .folderIsDefaultDestination:
             "내 정보 → 환경설정 → 기본 저장 폴더에서 다른 폴더로 바꾼 뒤 다시 시도해 주세요."
+        case .duplicateName:
+            "다른 이름을 쓰거나, 저장 폴더에서 기존 폴더를 골라 주세요."
+        case .emptyName:
+            "한 글자 이상으로 이름을 지어 주세요."
         }
     }
 }
 
 @MainActor
 public protocol ManageFolderUseCase {
+    /// 빈 이름은 `ManageFolderError.emptyName`, 이미 있는 이름은 `.duplicateName` 으로 거절한다.
     func create(name: String, color: FolderPalette, iconName: String) throws -> UUID
+    /// 빈 이름은 `ManageFolderError.emptyName`,
+    /// 다른 폴더가 쓰는 이름이면 `.duplicateName` 으로 거절한다.
+    /// 대소문자·공백만 바꾸는 개명은 자기 자신을 비교에서 빼므로 그대로 통과한다.
     func rename(folderID: UUID, to name: String) throws
     func update(folderID: UUID, color: FolderPalette?, iconName: String?) throws
     /// `orderedIDs` 순서대로 `sortOrder` 를 다시 매긴다.
@@ -57,12 +78,21 @@ public struct DefaultManageFolderUseCase: ManageFolderUseCase {
         color: FolderPalette = .blue,
         iconName: String = "folder"
     ) throws -> UUID {
-        let nextOrder = (try repository.folders().map(\.sortOrder).max() ?? -1) + 1
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { throw ManageFolderError.emptyName }
+
+        // `sortOrder` 계산이 이미 부르던 조회를 유일성 검사와 같이 쓴다 — 쿼리가 늘지 않는다.
+        let existing = try repository.folders()
+        let key = Folder.nameKey(trimmed)
+        guard !existing.contains(where: { Folder.nameKey($0.name) == key }) else {
+            throw ManageFolderError.duplicateName(trimmed)
+        }
+
         let folder = Folder(
-            name: name.trimmingCharacters(in: .whitespacesAndNewlines),
+            name: trimmed,
             color: color,
             iconName: iconName,
-            sortOrder: nextOrder
+            sortOrder: (existing.map(\.sortOrder).max() ?? -1) + 1
         )
         repository.insert(folder)
         try repository.save()
@@ -70,8 +100,20 @@ public struct DefaultManageFolderUseCase: ManageFolderUseCase {
     }
 
     public func rename(folderID: UUID, to name: String) throws {
-        guard let folder = try folder(folderID) else { return }
-        folder.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        // `create` 와 같은 가드. 없으면 이름 없는 폴더가 저장되고, 그 뒤 `nameKey("")` 가
+        // 빈 이름을 차지해 다른 폴더를 만드는 길까지 막힌다.
+        guard !trimmed.isEmpty else { throw ManageFolderError.emptyName }
+
+        let existing = try repository.folders()
+        guard let folder = existing.first(where: { $0.id == folderID }) else { return }
+
+        let key = Folder.nameKey(trimmed)
+        // 자기 자신은 제외한다 — 대소문자만 바꾸는 개명을 막으면 안 된다.
+        guard !existing.contains(where: { $0.id != folderID && Folder.nameKey($0.name) == key })
+        else { throw ManageFolderError.duplicateName(trimmed) }
+
+        folder.name = trimmed
         try repository.save()
     }
 

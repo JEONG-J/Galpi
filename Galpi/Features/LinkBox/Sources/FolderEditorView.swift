@@ -49,12 +49,12 @@ struct FolderEditorView: View {
 
     @FocusState private var focusedField: Field?
 
-    /// 검색어가 비었을 때 보여줄 추천 아이콘. 시안의 폴더 4종에 쓰인 것부터 앞에 둔다.
-    private let iconChoices = [
-        "folder", "chevron.left.forwardslash.chevron.right", "paintpalette.fill",
-        "fork.knife", "airplane", "book", "cart", "music.note",
-        "film", "dumbbell", "briefcase", "heart",
-    ]
+    /// 스와치·아이콘 칸도 글자와 같은 배율로 커진다. 글자가 아니라 도형이라 상한을 둔다 —
+    /// 끝까지 키우면 6열 그리드가 카드 폭을 넘는다.
+    @ScaledMetric(relativeTo: .body) private var swatchDiameter = Constants.swatchDiameter
+
+    /// 저장이 거절된 사유. `nil` 이 아니면 이름 입력란 아래에 인라인으로 붙는다.
+    @State private var failureMessage: String?
 
     private let gridColumns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 6)
 
@@ -72,6 +72,11 @@ struct FolderEditorView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         fieldLabel("이름")
                         nameField
+
+                        // 거절 사유는 대부분 이름 때문이라 이름 바로 아래에 둔다.
+                        if let failureMessage {
+                            FolderFailureNotice(message: failureMessage)
+                        }
                     }
 
                     // 아이콘을 색보다 위에 둔다. 아이콘 검색만 키보드를 부르는데, 맨 아래에 있으면
@@ -118,7 +123,9 @@ struct FolderEditorView: View {
 
     private var pastel: GalpiPastel { GalpiPastel(name: palette.rawValue) }
 
-    private var trimmedName: String { name.trimmingCharacters(in: .whitespaces) }
+    /// 저장 버튼의 활성 판정과 UseCase 의 빈 이름 가드가 **같은 기준**을 봐야 한다.
+    /// `.whitespaces` 만 털면 개행만 붙여 넣은 이름으로 버튼이 활성화된다.
+    private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     /// 저장하면 보관함에 이렇게 보인다는 결과 카드 — 탭해도 입력되지 않는다.
     /// 아래 입력란과 헷갈리지 않도록 라벨·빈 값 문구를 서로 다르게 뒀다.
@@ -130,7 +137,7 @@ struct FolderEditorView: View {
             )
             Text(displayName)
                 .galpiFont(15, .bold)
-                .foregroundStyle(trimmedName.isEmpty ? GalpiColor.textTertiary : GalpiColor.text)
+                .foregroundStyle(trimmedName.isEmpty ? GalpiColor.textSecondary : GalpiColor.text)
             Spacer()
         }
         .padding(14)
@@ -201,17 +208,21 @@ struct FolderEditorView: View {
         guard query.isEmpty else {
             return SFSymbolCatalog.search(query, limit: Constants.iconSearchLimit)
         }
-        return iconChoices.contains(iconName) ? iconChoices : [iconName] + iconChoices
+        let choices = FolderIconChoices.recommended
+        return choices.contains(iconName) ? choices : [iconName] + choices
     }
 
     private func swatch(_ candidate: FolderPalette) -> some View {
         let candidatePastel = GalpiPastel(name: candidate.rawValue)
         return Button { palette = candidate } label: {
-            // 보이는 원은 34pt 그대로 두고 히트 영역만 44pt 로 넓힌다 — 프레임을 라벨
+            // 보이는 원은 배율대로 두고 히트 영역만 44pt 로 넓힌다 — 프레임을 라벨
             // 바깥에 걸면 버튼 크기만 커지고 실제로 눌리는 영역은 그대로다.
             Circle()
                 .fill(candidatePastel.foreground)
-                .frame(width: Constants.swatchDiameter, height: Constants.swatchDiameter)
+                .frame(
+                    width: min(swatchDiameter, Constants.swatchDiameterLimit),
+                    height: min(swatchDiameter, Constants.swatchDiameterLimit)
+                )
                 .overlay {
                     if candidate == palette {
                         Circle().strokeBorder(GalpiColor.text.opacity(0.35), lineWidth: 2)
@@ -224,13 +235,8 @@ struct FolderEditorView: View {
                 .contentShape(.rect)
         }
         .buttonStyle(.galpiPressable)
-        .accessibilityLabel(Self.paletteName(candidate))
+        .accessibilityLabel(FolderPaletteName.korean(for: candidate))
         .accessibilityAddTraits(candidate == palette ? [.isSelected] : [])
-    }
-
-    /// 시스템 12색의 한글 이름. `rawValue`("blue")를 그대로 읽히면 VoiceOver 가 영문으로 읽는다.
-    private static func paletteName(_ palette: FolderPalette) -> String {
-        Constants.paletteNames[palette.rawValue] ?? "직접 고른 색"
     }
 
     /// 12색 밖의 색을 고르는 자리. 시스템 `ColorPicker` 를 스와치처럼 그대로 쓴다.
@@ -239,7 +245,7 @@ struct FolderEditorView: View {
     private var customSwatch: some View {
         ColorPicker("직접 선택", selection: $customColor, supportsOpacity: false)
             .labelsHidden()
-            .frame(height: Constants.swatchDiameter)
+            .frame(height: min(swatchDiameter, Constants.swatchDiameterLimit))
             .overlay {
                 if palette.isCustom {
                     Circle()
@@ -257,28 +263,19 @@ struct FolderEditorView: View {
             Image(systemName: symbol)
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(symbol == iconName ? GalpiColor.main : GalpiColor.textSecondary)
-                .frame(height: Constants.swatchDiameter)
+                .frame(height: min(swatchDiameter, Constants.swatchDiameterLimit))
                 .frame(maxWidth: .infinity)
                 .background(
                     symbol == iconName ? GalpiColor.tint : GalpiColor.surface,
                     in: .rect(cornerRadius: 12)
                 )
-                // 스와치와 같은 이유 — 보이는 스퀘어클은 34pt, 눌리는 영역은 44pt.
+                // 스와치와 같은 이유 — 보이는 스퀘어클은 배율대로, 눌리는 영역은 44pt.
                 .frame(minHeight: Constants.minimumHitTarget)
                 .contentShape(.rect)
         }
         .buttonStyle(.galpiPressable)
-        .accessibilityLabel(Self.iconLabel(symbol))
+        .accessibilityLabel(FolderIconChoices.label(for: symbol))
         .accessibilityAddTraits(symbol == iconName ? [.isSelected] : [])
-    }
-
-    /// 아이콘을 사람이 알아들을 수 있게 — 별칭 표에 한글 낱말이 있으면 그걸 읽어준다.
-    /// 표에 없는 심볼은 점을 띄어 읽혀 `chevron.left...` 가 한 단어로 뭉치지 않게 한다.
-    private static func iconLabel(_ symbol: String) -> String {
-        if let korean = SFSymbolCatalog.koreanName(for: symbol) {
-            return "\(korean) 아이콘"
-        }
-        return "아이콘 " + symbol.replacingOccurrences(of: ".", with: " ")
     }
 
     private func loadExisting() {
@@ -294,15 +291,22 @@ struct FolderEditorView: View {
         iconName = SFSymbolCatalog.isRenderable(folder.iconName) ? folder.iconName : "folder"
     }
 
+    /// 실패를 삼키면 "저장을 눌렀는데 아무 일도 안 일어나고 시트가 닫히는" 상태가 된다.
+    /// 거절되면 시트를 닫지 않고 사유만 띄워 입력을 그대로 둔다.
     private func save() {
-        switch target {
-        case .create:
-            _ = try? useCases.manageFolder.create(
-                name: name, color: palette, iconName: iconName
-            )
-        case .edit(let id):
-            try? useCases.manageFolder.rename(folderID: id, to: name)
-            try? useCases.manageFolder.update(folderID: id, color: palette, iconName: iconName)
+        do {
+            switch target {
+            case .create:
+                _ = try useCases.manageFolder.create(
+                    name: trimmedName, color: palette, iconName: iconName
+                )
+            case .edit(let id):
+                try useCases.manageFolder.rename(folderID: id, to: trimmedName)
+                try useCases.manageFolder.update(folderID: id, color: palette, iconName: iconName)
+            }
+        } catch {
+            failureMessage = FolderFailureMessage.text(for: error)
+            return
         }
         onFinish()
         dismiss()
@@ -315,6 +319,8 @@ fileprivate struct InputFieldStyle: ViewModifier {
 
     let isFocused: Bool
 
+    @Environment(\.colorSchemeContrast) private var contrast
+
     func body(content: Content) -> some View {
         content
             .padding(14)
@@ -322,10 +328,16 @@ fileprivate struct InputFieldStyle: ViewModifier {
             .overlay {
                 RoundedRectangle(cornerRadius: 16)
                     .strokeBorder(
-                        isFocused ? GalpiColor.main : GalpiColor.dash,
-                        lineWidth: isFocused ? 1.5 : 1
+                        borderColor,
+                        lineWidth: isFocused || contrast == .increased ? 1.5 : 1
                     )
             }
+    }
+
+    /// 비포커스 `dash` 는 흰 위 1.60:1 이라 '대비 증가'에서는 장식색으로 올린다.
+    private var borderColor: Color {
+        if isFocused { return GalpiColor.main }
+        return contrast == .increased ? GalpiColor.textTertiary : GalpiColor.dash
     }
 }
 
@@ -338,13 +350,9 @@ fileprivate enum Constants {
     /// 시안의 스와치·아이콘 칸 한 변. 보이는 크기는 그대로 두고 히트 영역만 넓힌다.
     static let swatchDiameter: CGFloat = 34
 
+    /// 스와치·아이콘 칸의 배율 상한. 도형이라 끝까지 키우면 6열이 카드 폭을 넘는다.
+    static let swatchDiameterLimit: CGFloat = 48
+
     /// HIG 최소 터치 타깃.
     static let minimumHitTarget: CGFloat = 44
-
-    /// 시스템 12색의 한글 이름 — VoiceOver 가 읽을 라벨.
-    static let paletteNames: [String: String] = [
-        "red": "빨강", "orange": "주황", "yellow": "노랑", "green": "초록",
-        "mint": "민트", "teal": "청록", "cyan": "하늘", "blue": "파랑",
-        "indigo": "남색", "purple": "보라", "pink": "분홍", "brown": "갈색",
-    ]
 }

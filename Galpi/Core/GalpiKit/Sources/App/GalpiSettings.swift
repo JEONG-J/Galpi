@@ -49,6 +49,20 @@ public final class GalpiSettings {
         didSet { defaults.set(lastSyncedAt, forKey: Key.lastSyncedAt) }
     }
 
+    /// Spotlight 전량 재색인을 마친 시각. 포그라운드 따라잡기가 너무 자주 돌지 않게 하는 기준.
+    public var lastIndexedAt: Date? {
+        didSet { defaults.set(lastIndexedAt, forKey: Key.lastIndexedAt) }
+    }
+
+    /// 지난 재색인에서 Spotlight 에 올린 갈피 id(`uuidString`).
+    ///
+    /// 전량 재색인이 "색인 먼저, 삭제는 사라진 id 만" 순서로 돌기 위한 유일한 기준점이다.
+    /// 이 목록이 없으면 지금 없는 항목을 골라낼 수 없어 전량 삭제 → 재색인으로 돌아가고,
+    /// 그 사이에서 중단되면 Spotlight 가 텅 빈 상태로 남는다.
+    public var indexedLinkIDs: [String] {
+        didSet { defaults.set(indexedLinkIDs, forKey: Key.indexedLinkIDs) }
+    }
+
     /// `observeCloudKitSync()` 가 등록한 알림 토큰. 두 번 등록하지 않으려고 들고 있는다.
     @ObservationIgnored private var syncObserver: (any NSObjectProtocol)?
 
@@ -59,6 +73,13 @@ public final class GalpiSettings {
     /// 검색 화면 '최근 검색' 기록 — 최신순. 변경은 아래 세 함수만 거친다.
     public private(set) var recentSearches: [String] {
         didSet { defaults.set(recentSearches, forKey: Key.recentSearches) }
+    }
+
+    /// 첫 실행 온보딩(2화면)을 끝냈거나 건너뛰었는지.
+    ///
+    /// `reset()` 이 되돌리지 않는 유일한 값이라 `Default` 에 두지 않는다 — 기본값은 `Bool` 의 `false`.
+    public var hasCompletedOnboarding: Bool {
+        didSet { defaults.set(hasCompletedOnboarding, forKey: Key.hasCompletedOnboarding) }
     }
 
     /// 프로필의 '갈피와 함께한 지 N일째' 기준일. 첫 실행 때 한 번 박힌다.
@@ -80,8 +101,11 @@ public final class GalpiSettings {
         defaultFolderID = store.string(forKey: Key.defaultFolder).flatMap(UUID.init(uuidString:))
         lastReminderNotifiedAt = store.object(forKey: Key.lastReminderNotifiedAt) as? Date
         lastSyncedAt = store.object(forKey: Key.lastSyncedAt) as? Date
+        lastIndexedAt = store.object(forKey: Key.lastIndexedAt) as? Date
+        indexedLinkIDs = store.stringArray(forKey: Key.indexedLinkIDs) ?? []
         nickname = store.string(forKey: Key.nickname) ?? Default.nickname
         recentSearches = store.stringArray(forKey: Key.recentSearches) ?? []
+        hasCompletedOnboarding = store.bool(forKey: Key.hasCompletedOnboarding)
 
         if let stored = store.object(forKey: Key.installedAt) as? Date {
             installedAt = stored
@@ -102,8 +126,14 @@ public final class GalpiSettings {
         defaultFolderID = nil
         lastReminderNotifiedAt = nil
         lastSyncedAt = nil
+        // 되돌리지 않으면 '모든 데이터 삭제' 뒤 첫 포그라운드에서 재색인이 건너뛰어진다.
+        lastIndexedAt = nil
+        // 색인에 남은 것이 없으니 기록도 비운다 — 안 비우면 다음 재색인이 이미 지워진
+        // id 를 또 지우려 든다.
+        indexedLinkIDs = []
         nickname = Default.nickname
         recentSearches = []
+        // 온보딩 완료는 되돌리지 않는다 — 데이터를 지운 사용자에게 다시 보여줄 이유가 없다.
 
         installedAt = now
         defaults.set(installedAt, forKey: Key.installedAt)
@@ -160,7 +190,8 @@ public final class GalpiSettings {
     /// `setup` 은 스키마·구독 준비일 뿐 데이터가 오간 게 아니라서 뺀다. 진행 중인 이벤트는
     /// `endDate` 가 없고, 실패한 이벤트는 찍으면 안 된다.
     /// (`Event` 를 테스트에서 만들 수 없어 판정만 값으로 떼어 둔다.)
-    static func syncStamp(
+    /// 상태를 안 건드리는 순수 판정이라 알림 콜백(비격리)에서 바로 부를 수 있게 격리를 푼다.
+    nonisolated static func syncStamp(
         type: NSPersistentCloudKitContainer.EventType, succeeded: Bool, endDate: Date?
     ) -> Date? {
         guard succeeded, type == .import || type == .export else { return nil }
@@ -195,8 +226,11 @@ public final class GalpiSettings {
         static let defaultFolder = "galpi.folder.default"
         static let lastReminderNotifiedAt = "galpi.reminder.lastNotifiedAt"
         static let lastSyncedAt = "galpi.sync.lastAt"
+        static let lastIndexedAt = "galpi.spotlight.lastIndexedAt"
+        static let indexedLinkIDs = "galpi.spotlight.indexedLinkIDs"
         static let nickname = "galpi.profile.nickname"
         static let installedAt = "galpi.profile.installedAt"
         static let recentSearches = "galpi.search.recent"
+        static let hasCompletedOnboarding = "galpi.onboarding.completed"
     }
 }
