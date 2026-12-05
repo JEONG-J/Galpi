@@ -82,6 +82,22 @@ struct NormalizedURLTests {
         #expect(canonical == "https://example.com/post?id=7")
     }
 
+    @Test(
+        "루트 주소는 www·끝 슬래시가 달라도 같은 표기로 맞춘다",
+        arguments: [
+            "https://apple.com", "https://www.apple.com/", "https://apple.com/",
+            "HTTPS://WWW.APPLE.COM/#top", "apple.com/",
+        ]
+    )
+    func normalizesRootPath(raw: String) {
+        #expect(NormalizedURL.canonical(raw) == "https://apple.com")
+    }
+
+    @Test("루트 슬래시를 털어도 쿼리는 남는다")
+    func keepsQueryOnRootPath() {
+        #expect(NormalizedURL.canonical("https://example.com/?id=7") == "https://example.com?id=7")
+    }
+
     @Test("스킴이 없으면 https 로 채운다")
     func addsMissingScheme() {
         #expect(NormalizedURL.canonical("example.com/a") == "https://example.com/a")
@@ -115,6 +131,21 @@ struct SaveLinkUseCaseTests {
         let again = try useCase.execute(
             urlString: "https://example.com/post?utm_source=kakao#top"
         )
+        #expect(again == .duplicate(id: savedID))
+        #expect(try repository.count(matching: .all) == 1)
+    }
+
+    @Test("붙여넣은 루트 주소와 Safari 가 넘긴 루트 주소를 중복으로 잡는다")
+    func detectsRootDuplicate() throws {
+        let repository = try makeRepository()
+        let useCase = DefaultSaveLinkUseCase(repository: repository)
+
+        guard case .saved(let savedID) = try useCase.execute(urlString: "https://apple.com") else {
+            Issue.record("첫 저장은 .saved 여야 한다")
+            return
+        }
+
+        let again = try useCase.execute(urlString: "https://www.apple.com/")
         #expect(again == .duplicate(id: savedID))
         #expect(try repository.count(matching: .all) == 1)
     }
@@ -579,6 +610,21 @@ struct EraseAllDataTests {
         #expect(reloaded.nickname == "부지런한 갈피 수집가")
         #expect(reloaded.reminderHour == 9)
         #expect(reloaded.installedAt == date("2026-09-03T12:00:00Z"))
+    }
+
+    @Test("온보딩 완료는 모든 데이터 삭제 뒤에도 되돌아가지 않는다")
+    func onboardingSurvivesErase() {
+        let suiteName = "galpi.tests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suiteName)!
+        defaults.removePersistentDomain(forName: suiteName)
+
+        let settings = GalpiSettings(defaults: defaults)
+        #expect(settings.hasCompletedOnboarding == false)
+        settings.hasCompletedOnboarding = true
+        settings.reset(now: date("2026-09-03T12:00:00Z"))
+
+        #expect(settings.hasCompletedOnboarding)
+        #expect(GalpiSettings(defaults: defaults).hasCompletedOnboarding)
     }
 }
 

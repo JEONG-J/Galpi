@@ -92,7 +92,7 @@ struct FilteredLinkListView: View {
                 Button(action: togglePinOnSelection) {
                     Label(bulkPinTitle, systemImage: isPinAction ? "pin.fill" : "pin.slash")
                 }
-                .tint(.orange)
+                .linkSwipeTint(.pin)
                 .disabled(selection.isEmpty)
                 .accessibilityLabel("선택한 \(selection.count)개 \(bulkPinTitle)")
 
@@ -101,7 +101,7 @@ struct FilteredLinkListView: View {
                 Button(role: .destructive) { isBulkDeleteConfirming = true } label: {
                     Label("삭제", systemImage: "trash")
                 }
-                .tint(.red)
+                .linkSwipeTint(.destructive)
                 .disabled(selection.isEmpty)
                 .accessibilityLabel("선택한 \(selection.count)개 삭제")
             }

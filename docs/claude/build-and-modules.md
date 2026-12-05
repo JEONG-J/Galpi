@@ -20,16 +20,27 @@ cd Galpi
 # 최초 1회 (신규 팀원)
 brew install mise      # mise가 없다면
 make bootstrap         # mise.toml 기반 tuist 설치
-make install           # SPM 의존성
+make install           # tuist install (외부 패키지는 현재 없음)
 
 # 일상 작업
 make generate          # .xcworkspace 생성
 make open              # Xcode 열기 (없으면 자동 generate)
-make test              # xcodebuild 테스트
+make test              # xcodebuild 테스트 (기본 스킴 Galpi-Workspace = 전 모듈)
 make doctor            # 환경 진단 (mise/tuist/xcode 버전)
 make reset             # 꼬였을 때 전체 초기화
 make help              # 전체 타겟 목록
 ```
+
+> `make build`·`make test` 의 기본 `DESTINATION` 은 `platform=iOS Simulator,name=iPhone 17 Pro`
+> 입니다(`Galpi/Makefile:19`). 그 이름의 시뮬레이터가 없는 머신에서는 xcodebuild 가 destination 을
+> 찾지 못하므로, 설치된 시뮬레이터 이름으로 직접 넘깁니다.
+> 예: `make test DESTINATION='platform=iOS Simulator,name=iPhone 17'`
+> (설치된 이름은 `xcrun simctl list devices available` 로 확인)
+
+- 단일 모듈만 볼 때는 `SCHEME=GalpiKit` 처럼 스킴을 넘깁니다(`Galpi/Makefile:15-17`).
+- 빌드 번호는 `TUIST_BUILD_NUMBER=42 make generate` 로 올립니다. 기본값 `1` 은 로컬용입니다
+  (`Galpi/Tuist/ProjectDescriptionHelpers/Settings+Recommended.swift:3-11`).
+  Xcode Cloud 는 `Galpi/ci_scripts/ci_post_clone.sh` 가 `CI_BUILD_NUMBER` 를 넘겨 generate 까지 마칩니다.
 
 자세한 사용법은 `Galpi/MAKEFILE_GUIDE.md` 참고.
 
@@ -55,47 +66,53 @@ Galpi/
 ├── Makefile                       # 빌드/생성 래퍼 (mise exec 기반)
 ├── MAKEFILE_GUIDE.md              # 팀원용 사용 가이드
 ├── mise.toml                      # tuist 버전 고정
-├── Project.swift                  # 앱 타겟 정의
-├── Workspace.swift                # 전체 워크스페이스 (Core/*, Features/* glob + Widget/Watch)
+├── Project.swift                  # 앱(Galpi) + 공유 확장(GalpiShare) 타겟 정의
+├── Workspace.swift                # 워크스페이스 — ".", "Core/*", "Features/*"
 ├── Tuist.swift                    # Tuist 시스템 설정
+├── Galpi.entitlements             # 앱: iCloud(CloudKit) · App Group · aps-environment
+├── GalpiShare.entitlements        # 공유 확장: iCloud(CloudKit) · App Group
+├── ci_scripts/ci_post_clone.sh    # Xcode Cloud: mise 설치 → bootstrap → install → generate
 ├── Tuist/
-│   ├── Package.swift              # SPM 외부 의존성 (Moya, Kingfisher)
+│   ├── Package.swift              # SPM 외부 의존성 — 비어 있음
 │   └── ProjectDescriptionHelpers/
-│       ├── Project+Core.swift     # Core 모듈 공통 헬퍼
-│       └── Project+Feature.swift  # Feature 모듈 공통 헬퍼
+│       ├── Project+Core.swift     # coreProject — Core 모듈 헬퍼
+│       ├── Project+Feature.swift  # featureProject — Feature 모듈 헬퍼
+│       ├── Project+WidgetExtension.swift  # widgetExtensionProject — 현재 쓰는 곳 없음
+│       └── Settings+Recommended.swift     # 공통 빌드 설정 · MARKETING_VERSION · 빌드 번호
+├── Galpi/                         # 앱·확장 소스
+│   ├── Sources/                   # 앱 타겟 (GalpiApp · RootView · 딥링크 라우터 등)
+│   ├── Resources/                 # Galpi.icon(Icon Composer) · SplashRibbon.png
+│   │                              #   · Assets.xcassets(런치 스크린 색 LaunchBackground)
+│   └── ShareExtension/Sources/    # 공유 확장 타겟 (ShareViewController)
 ├── Core/                          # 공유 인프라 모듈
-│   ├── Foundation/                # 기반 유틸리티, Config
-│   ├── Network/                   # 네트워크 레이어 (Moya)
-│   ├── DesignSystem/              # 디자인 토큰, 색상
-│   ├── UIComponents/              # 공용 UI 컴포넌트 (Kingfisher)
-│   ├── DI/                        # 의존성 주입 컨테이너
-│   ├── WatchConnectivity/         # iOS ↔ watchOS 통신 (워치 타겟 쓸 때만)
-│   └── WidgetShared/              # Widget-App 공유 모델 (위젯 쓸 때만)
-├── Features/                      # 기능 모듈 — 프로젝트에 맞게 채운다
-│   ├── Auth/
-│   ├── Home/
-│   └── MyPage/
-├── GalpiWidget/                 # Widget Extension 타겟
-└── GalpiWatchApp/               # watchOS Companion App 타겟
+│   ├── GalpiKit/                  # 모델·UseCase·Repository·SwiftData·App Intents
+│   └── DesignSystem/              # 타겟명 GalpiDesignSystem — 토큰·공용 컴포넌트
+└── Features/                      # 기능 모듈 (Presentation 전용)
+    ├── LinkBox/                   # 타겟명 LinkBoxPresentation — 홈·보관함·검색·상세·저장 시트
+    └── Settings/                  # 타겟명 SettingsPresentation — 내 정보(ProfileView)
 ```
 
 > Core 는 "여러 Feature 가 공유하는 인프라"만 둡니다. 특정 Feature 전용 인프라를 Core 로 올리면
-> 전 모듈이 그 의존성을 떠안습니다 — 그 Feature 의 `Data` 타겟에 두는 것이 기본값입니다.
+> 전 모듈이 그 의존성을 떠안습니다.
 
 ### 모듈 의존성 방향
 
 ```
-App Target (Galpi)
+App Target (Galpi)            GalpiShare (Share Extension)
+    ↓                             ↓
+LinkBoxPresentation · SettingsPresentation   (Galpi 는 둘 다, GalpiShare 는 LinkBox 만)
     ↓
-Feature Presentation  (Domain + CoreDesignSystem + CoreUIComponents)
+GalpiKit · GalpiDesignSystem   (Core — 서로 의존하지 않음)
     ↓
-Feature Domain        (GalpiFoundation)
-Feature Data          (Domain + CoreNetwork + GalpiFoundation)
-    ↓
-Core Modules          (Foundation / Network / DesignSystem / UIComponents / DI)
-    ↓
-External Packages     (Moya 15.0.3 / Kingfisher 8.6.1)
+External Packages              (없음)
 ```
+
+- 앱 타겟은 `GalpiShare`·`GalpiKit`·`GalpiDesignSystem`·`LinkBoxPresentation`·`SettingsPresentation`
+  에 의존합니다(`Galpi/Project.swift:64-79`).
+- 공유 확장은 `GalpiKit`·`GalpiDesignSystem`·`LinkBoxPresentation` 에 의존합니다 — 저장 시트를
+  LinkBox 에서 재사용합니다(`Galpi/Project.swift:124-134`).
+- Feature 는 `featureProject` 가 `GalpiKit`·`GalpiDesignSystem` 을 자동으로 붙입니다
+  (`Galpi/Tuist/ProjectDescriptionHelpers/Project+Feature.swift:33-36`).
 
 ### 모듈 경계 정책 (프로젝트별로 채운다)
 
@@ -105,117 +122,98 @@ Feature 를 새로 팔지, 기존 Feature 에서 재사용할지는 그때그때
 
 한 항목당 아래 세 가지를 적습니다.
 
-- **단일 소유자** — 모델·Repository/UseCase Protocol 을 어느 Domain 타겟이 갖는가
+- **단일 소유자** — 모델·Repository/UseCase Protocol 을 어느 타겟이 갖는가
 - **재사용 규칙** — 다른 Feature 는 무엇을 링크해 쓰고, 무엇을 자체 구현하지 않는가
-- **예외** — 그럼에도 각 Feature 에 두는 것 (보통 엔드포인트별 wire DTO. 같은 이름이어도
-  서로 다른 엔드포인트 계약이면 의도적으로 분리하고, 매핑 대상 Domain 모델만 공유합니다)
+- **예외** — 그럼에도 각 Feature 에 두는 것
 
-> 예시 형식:
-> **경계 정책 — 일정(Schedule) (#123 확정)**: 전용 Schedule Feature 모듈은 신설하지 않는다.
-> 단일 소유자는 `HomeDomain` + `HomeData` + `HomePresentation` 이다.
-> 다른 Feature 는 일정 모델을 `HomeDomain` 에서 재사용하고 자체 모델을 다시 만들지 않는다.
+> **경계 정책 — Domain·Data 전체**: Feature 마다 Domain/Data 타겟을 두지 않는다.
+> 단일 소유자는 `GalpiKit` 이다(모델·UseCase Protocol·`LinkRepository`·SwiftData 컨테이너).
+> 앱·공유 확장·Feature 가 같은 GalpiKit 을 공유하므로 Feature 는 자체 모델·Repository 를 만들지 않는다
+> (`Galpi/Tuist/ProjectDescriptionHelpers/Project+Feature.swift:7-9`).
 
 경계를 바꾼 결정은 **이력째** 남깁니다 — 뒤집힌 결정(한 번 폐기했다가 되살린 방식 등)을 지우면
 같은 논의가 반복됩니다.
 
 ### Feature 모듈 구조
 
-각 Feature는 Clean Architecture에 따라 **3개 타겟**으로 분리됩니다.
+각 Feature 는 **Presentation 전용 단일 타겟**입니다(`Project+Feature.swift:22-38`).
+`includesTests: true` 면 테스트 타겟이 함께 생성되며, 현재 LinkBox·Settings 모두 켜져 있습니다.
 
 | 타겟 | Product Type | Bundle ID 패턴 | Sources |
 |------|-------------|----------------|---------|
-| `{Name}Domain` | `.staticFramework` | `dev.example.feature.{name}.domain` | `Domain/Sources/**` |
-| `{Name}Data` | `.staticFramework` | `dev.example.feature.{name}.data` | `Data/Sources/**` |
-| `{Name}Presentation` | `.staticFramework` | `dev.example.feature.{name}.presentation` | `Presentation/Sources/**` |
+| `{Name}Presentation` | `.staticFramework` | `com.app.galpi.feature.{name}` | `Sources/**` |
+| `{Name}PresentationTests` | `.unitTests` | `com.app.galpi.feature.{name}.tests` | `Tests/**` |
+
+Core 모듈(`coreProject`)도 단일 타겟 + 선택적 테스트 타겟입니다 — `{name}` / `{name}Tests`,
+Bundle ID `com.app.galpi.core.{suffix}` / `com.app.galpi.core.{suffix}.tests`
+(`Project+Core.swift:31-58`). GalpiKit 은 `kit`, GalpiDesignSystem 은 `designsystem` 이며 둘 다
+테스트 타겟을 켭니다.
 
 ### 플랫폼(destination) 정책
 
-기본값은 iOS 전용입니다. watchOS 재사용이 필요한 타겟만 `[.iPhone, .appleWatch]` /
-`.multiplatform(iOS: "26.4", watchOS: "26.4")` 로 개방합니다 — Core 모듈은 `coreProject` 의
-`destinations`/`deploymentTargets` 인자, Feature Domain 은 `featureProject` 의
-`domainDestinations`/`domainDeploymentTargets` 인자로 지정합니다.
+전 타겟이 **iPhone 전용 · iOS 26.0** 입니다.
 
-**개방은 의존 사슬 전체에 해야 합니다.** watchOS 로 여는 타겟이 iOS 전용 타겟에 의존하면
-`unable to resolve module dependency` 로 빌드가 깨집니다 — 그 의존을 `condition: .when([.ios])`
-로 덮어두면 워치 타겟이 실제로 링크하기 전까지 증상이 드러나지 않으니, 개방할 때 사슬을 끝까지
-따라가 함께 엽니다.
-
-`Data`/`Presentation` 타겟은 iOS 전용으로 두는 것이 원칙입니다 — 네트워크 스택(Moya 등)에
-의존해 워치가 링크할 수 없습니다. 워치의 데이터 수급은 WatchConnectivity 경로로 해결합니다.
-
-**개방한 타겟 목록은 이 문서에 표로 유지합니다** — 어떤 타겟이 멀티플랫폼인지 매니페스트를
-전부 열어보지 않고 알 수 있어야 합니다.
+- 앱·공유 확장: `destinations: [.iPhone]`, `.iOS("26.0")` (`Galpi/Project.swift:13,18,93,97`)
+- Core: `coreProject` 기본값 `[.iPhone]` · `.iOS("26.0")` — 인자로 바꿀 수 있으나 현재 바꾼 모듈은 없다
+  (`Project+Core.swift:22-23`)
+- Feature: `featureProject` 안에 `[.iPhone]` · `.iOS("26.0")` 고정, 인자 없음
+  (`Project+Feature.swift:28,31`)
 
 ### ProjectDescriptionHelpers
 
 보일러플레이트 제거를 위해 두 개의 헬퍼 함수를 사용합니다.
 
 ```swift
-// Core 모듈 생성
-coreProject(
-    name: "CoreNetwork",
-    bundleIdSuffix: "network",
-    dependencies: [.target(name: "GalpiFoundation"), .external(name: "Moya")]
+// Galpi/Core/GalpiKit/Project.swift
+let project = coreProject(
+    name: "GalpiKit",
+    bundleIdSuffix: "kit",
+    includesTests: true
 )
 
-// Feature 모듈 생성 (3개 타겟 자동 생성)
-featureProject(
-    name: "Auth",
-    domainExtraDependencies: [],
-    dataExtraDependencies: [],
-    presentationExtraDependencies: []
-)
+// Galpi/Features/LinkBox/Project.swift
+let project = featureProject(name: "LinkBox", includesTests: true)
 ```
 
-두 헬퍼 모두 리소스 파라미터(`dataResources`/`presentationResources`)를 선택적으로 받습니다.
-`staticFramework` 는 Compile Sources 산출물이 소비 타겟까지 전파되지 않으므로, 런타임에 필요한
-자산(CoreML 모델, USDZ, JSON 시드 등)은 **별도 리소스 번들로 명시**해야 합니다. 소스만 넣고
-리소스를 빼면 빌드는 통과하고 런타임에 `nil` 로 터집니다.
+- `coreProject` 는 `resources`·`additionalSettings`·`testEntitlements` 인자를 선택적으로 받습니다
+  (`Project+Core.swift:19-30`). `featureProject` 에는 리소스 인자가 없습니다
+  (`Project+Feature.swift:16-21`) — Feature 에 리소스가 필요해지면 헬퍼부터 넓혀야 합니다.
+- `staticFramework` 는 Compile Sources 산출물이 소비 타겟까지 전파되지 않으므로, 런타임에 필요한
+  자산(CoreML 모델, USDZ, JSON 시드 등)은 **별도 리소스 번들로 명시**해야 합니다. 소스만 넣고
+  리소스를 빼면 빌드는 통과하고 런타임에 `nil` 로 터집니다.
+- `widgetExtensionProject` 헬퍼는 정의만 있고 이를 호출하는 매니페스트는 없습니다(위젯 타겟 없음).
 
 ### 외부 의존성
 
-| 패키지 | 버전 | 사용처 |
-|--------|------|--------|
-| Moya | 15.0.3 | CoreNetwork |
-| Kingfisher | 8.6.1 | CoreUIComponents |
-| KakaoSDK (kakao-ios-sdk) | 2.27.0+ | CoreNetwork (`KakaoLoginManager`) |
-| GoogleSignIn-iOS | 9.1.0+ | CoreNetwork (`GoogleLoginManager`) |
+없습니다. `Galpi/Tuist/Package.swift:12-18` 의 `dependencies: []` — 서버가 없고 원격 호출은
+LinkPresentation 하나, 저장은 SwiftData + CloudKit 이 전부라 외부 패키지를 두지 않는 상태를 유지합니다
+(같은 파일 주석).
 
 ### 주요 설정
 
 - **Tuist 버전**: `Galpi/mise.toml` 고정 (`4.155.0`)
-- **Deployment Target**: iOS 26.4 (`Project.swift` 기준, 전체 타겟 공통)
-- **Product Type**: 모든 모듈 `.staticFramework`
-- **Bundle ID**: Core → `dev.example.core.*` / Feature → `dev.example.feature.*.*`
-- **Workspace**: glob(`Core/*`, `Features/*`) + `GalpiWidget`, `GalpiWatchApp` 명시 포함
+- **Deployment Target**: iOS 26.0 (전 타겟 공통)
+- **Product Type**: Core·Feature 모듈 `.staticFramework`, 앱 `.app`, 공유 확장 `.appExtension`
+- **Bundle ID**: 앱 `com.app.galpi` / 공유 확장 `com.app.galpi.share` / Core `com.app.galpi.core.*` /
+  Feature `com.app.galpi.feature.*`
+- **버전**: `MARKETING_VERSION` `1.0.1`, `CURRENT_PROJECT_VERSION` 은 `TUIST_BUILD_NUMBER`(기본 `1`)
+  — 모든 프로젝트가 `recommendedProjectSettings` 로 공유한다
+  (`Settings+Recommended.swift:29-44`)
+- **개발 언어**: `developmentRegion: "ko"` + `CFBundleDevelopmentRegion` `ko` (`Galpi/Project.swift:8,22`)
+- **Workspace**: `"."`, `Core/*`, `Features/*` (`Galpi/Workspace.swift:5-9`)
 
-### 공유 Keychain Access Group
+### 공유 App Group · iCloud
 
-앱과 확장(위젯 등)이 로그인 토큰을 공유하려면 `keychain-access-groups` entitlement 를 씁니다.
-팀 ID 를 문자열로 박지 말고 `$(AppIdentifierPrefix)` 를 쓰고, entitlements 파일은 만드는 것으로
-끝이 아니라 **매니페스트에 배선**해야 합니다(`entitlements: .file(path: "...")`) — 파일만 두고
-인자를 안 넘기면 조용히 무효입니다.
+앱과 공유 확장은 **같은 App Group 의 같은 스토어 파일**을 열어야 확장에서 저장한 링크가 앱에 바로
+보입니다(`GalpiModelContainer` 타입 doc 주석, `Galpi/Core/GalpiKit/Sources/Data/GalpiModelContainer.swift`).
 
-```xml
-<key>keychain-access-groups</key>
-<array>
-    <string>$(AppIdentifierPrefix)com.app.galpi.shared</string>
-    <string>$(AppIdentifierPrefix)com.app.galpi</string>
-</array>
-```
-
-- **배열 순서가 계약입니다.** `kSecAttrAccessGroup` 을 지정하지 않은 `SecItemAdd` 는 배열
-  **첫 항목**에 저장합니다. 토큰 저장소가 access group 을 명시하지 않는다면 이 기본값 규칙에
-  전적으로 의존하는 것이므로, 공유 그룹을 첫 번째에 둡니다.
-- **두 번째 항목(각 타겟 자기 App ID 그룹)은 안전장치입니다.** 검색·삭제는 access group 미지정 시
-  앱이 가진 모든 그룹을 훑으므로, 기존 배포판이 기본 그룹에 저장해 둔 토큰이 계속 읽힙니다.
-  이 줄을 빼면 업데이트 즉시 전 사용자 강제 로그아웃입니다.
-- **watchOS 는 keychain 을 공유하지 않습니다.** Apple Watch 는 자체 keychain 을 가진 별개 기기라
-  access group 을 맞춰도 워치가 iPhone 의 항목을 읽지 못합니다. access group 은 동일 기기 내
-  동일 팀 서명 타겟(앱·확장) 간 공유 메커니즘입니다. 워치 토큰은 WatchConnectivity 로
-  iPhone→Watch 전송 후 워치 자체 keychain 에 저장하는 경로입니다.
-- **서명 주의**: 관련 App ID 에 Keychain Sharing capability 가 없으면 실기기/아카이브 서명에서
-  실패하고, 런타임 증상은 `SecItemAdd` 의 `errSecMissingEntitlement(-34018)` 입니다.
-
-> ⚠️ 이 entitlement 는 "미사용으로 보인다"는 이유로 정리 커밋에 휩쓸려 사라지기 쉽습니다.
-> 코드 검색으로는 쓰임이 드러나지 않으니(암묵적 기본값에 의존하므로) 제거하지 않습니다.
+- App Group: `group.com.app.galpi` / CloudKit 컨테이너: `iCloud.com.app.galpi`
+  (`GalpiConstants.appGroupIdentifier` · `GalpiConstants.cloudKitContainerIdentifier`).
+  두 entitlements 파일에 같은 값이 들어 있습니다.
+- entitlements 파일은 만드는 것으로 끝이 아니라 **매니페스트에 배선**해야 합니다
+  (`entitlements: .file(path: "...")`, `Galpi/Project.swift:63,123`) — 파일만 두고 인자를 안 넘기면
+  조용히 무효입니다.
+- App Group 을 못 열면 `GalpiModelContainer.storeURL` 이 `GalpiStoreError.appGroupUnavailable` 을
+  던지고, 앱은 인메모리 컨테이너로 폴백해 뜹니다(`GalpiApp.openContainer()`). 공유 확장은 폴백 없이
+  실패 안내를 띄웁니다(`ShareViewController.present(urlString:)` → `presentFailure(message:)`).
+- `keychain-access-groups` entitlement 는 쓰지 않습니다(로그인·토큰이 없음).
