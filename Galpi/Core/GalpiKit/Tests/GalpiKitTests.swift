@@ -250,6 +250,38 @@ struct LinkOrderingTests {
     }
 }
 
+// MARK: - 카운트
+
+@MainActor
+@Suite("링크 카운트")
+struct LinkCountTests {
+
+    /// 내 정보의 '저장·읽음' 숫자는 전체와 미열람 카운트의 차로 만든다 —
+    /// 두 카운트가 목록을 센 값과 어긋나면 숫자가 틀어진다.
+    @Test("카운트가 목록을 센 값과 같다")
+    func countMatchesListedLinks() throws {
+        let repository = try makeRepository()
+        repository.insert(Link(urlString: "https://a.com"))
+        repository.insert(
+            Link(urlString: "https://b.com", lastViewedAt: date("2026-09-01T00:00:00Z"))
+        )
+        repository.insert(Link(urlString: "https://c.com", isFavorite: true))
+        repository.insert(Link(urlString: "https://d.com", isArchived: true))
+        try repository.save()
+
+        for filter in [LinkFilter.all, .unread, .favorite, .unfiled] {
+            let listed = try repository
+                .links(matching: filter, includeArchived: false, limit: nil).count
+            #expect(try repository.count(matching: filter) == listed)
+        }
+
+        // 보관한 갈피는 어느 카운트에도 들어가지 않는다.
+        #expect(try repository.count(matching: .all) == 3)
+        #expect(try repository.count(matching: .unread) == 2)
+        #expect(try repository.count(matching: .favorite) == 1)
+    }
+}
+
 // MARK: - 폴더
 
 @MainActor
@@ -362,6 +394,34 @@ struct ReminderSchedulerTests {
     @Test("끄기면 예약하지 않는다")
     func offCadenceHasNoFireDate() {
         #expect(scheduler().nextFireDate(cadence: .off, lastNotifiedAt: nil) == nil)
+    }
+
+    /// 스케줄러가 자기 기본 시각을 따로 들고 있으면 설정은 9시인데 알림은 21시에 오는
+    /// 식으로 어긋난다. 발송 시각의 출처는 설정 하나뿐이어야 한다.
+    @Test("발송 시각은 설정값에서 온다")
+    func followsSettingsHour() throws {
+        let settings = makeSettings()
+        let useCases = GalpiUseCases(repository: try makeRepository(), settings: settings)
+
+        #expect(useCases.reminderScheduler.hour == settings.reminderHour)
+        #expect(useCases.reminderScheduler.hour == 9)
+    }
+
+    /// 알림 탭은 `userInfo` 에 실린 딥링크로만 길을 찾는다 — 싣는 쪽과 꺼내는 쪽이
+    /// 어긋나면 탭이 조용히 버려진다.
+    @Test(
+        "알림 userInfo 에 실은 딥링크를 그대로 되읽는다",
+        arguments: [GalpiDeepLink.unread, .link(UUID())]
+    )
+    func deepLinkSurvivesUserInfo(link: GalpiDeepLink) {
+        #expect(GalpiDeepLink(userInfo: link.notificationUserInfo) == link)
+    }
+
+    @Test("딥링크가 없거나 형식이 어긋난 userInfo 는 nil")
+    func rejectsBrokenUserInfo() {
+        #expect(GalpiDeepLink(userInfo: [:]) == nil)
+        #expect(GalpiDeepLink(userInfo: ["deepLink": "https://example.com"]) == nil)
+        #expect(GalpiDeepLink(userInfo: ["deepLink": 3]) == nil)
     }
 }
 

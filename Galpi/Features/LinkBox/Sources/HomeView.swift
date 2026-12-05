@@ -8,6 +8,7 @@
 import GalpiDesignSystem
 import GalpiKit
 import SwiftUI
+import UIKit
 
 fileprivate enum Constants {
 
@@ -22,6 +23,29 @@ fileprivate enum Constants {
 enum LinkRoute: Hashable {
     case detail(UUID)
     case filtered(LinkFilter, title: String)
+}
+
+/// 클립보드에서 집어온, 저장 시트에 넘길 링크. `String` 을 `sheet(item:)` 에 쓰려면 식별자가 필요하다.
+struct ClipboardLink: Identifiable {
+
+    let urlString: String
+
+    var id: String { urlString }
+}
+
+/// 클립보드 문자열에서 갈피로 꽂을 수 있는 링크를 고른다.
+///
+/// `tel:`·`mailto:` 처럼 열어 읽을 수 없는 스킴은 저장해도 상세 화면에서 할 일이 없다.
+/// 스킴이 아예 없는 `example.com/글` 은 공유 확장과 같은 규칙(`NormalizedURL`)으로 받는다.
+func savableClipboardURLString(_ raw: String?) -> String? {
+    guard let raw else { return nil }
+    let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+
+    if let scheme = URL(string: trimmed)?.scheme?.lowercased(),
+       scheme != "http", scheme != "https" {
+        return nil
+    }
+    return NormalizedURL.canonical(trimmed)
 }
 
 @MainActor
@@ -86,6 +110,8 @@ public struct HomeView: View {
     @State private var viewModel: HomeViewModel
     @State private var path: [LinkRoute] = []
     @State private var deletionTarget: Link?
+    @State private var clipboardLink: ClipboardLink?
+    @State private var isClipboardEmptyAlertPresented = false
     @Binding private var deepLink: GalpiDeepLink?
 
     private let useCases: GalpiUseCases
@@ -136,6 +162,23 @@ public struct HomeView: View {
             )
         }
         .onAppear { viewModel.load() }
+        .sheet(item: $clipboardLink) { target in
+            SaveLinkSheet(urlString: target.urlString, useCases: useCases) { outcome in
+                switch outcome {
+                case .saved:
+                    viewModel.load()
+                case .duplicate(let id):
+                    path = [.detail(id)]
+                case nil:
+                    break
+                }
+            }
+        }
+        .alert("복사한 링크가 없어요", isPresented: $isClipboardEmptyAlertPresented) {
+            Button("확인", role: .cancel) {}
+        } message: {
+            Text("저장할 링크를 먼저 복사하거나, 공유 시트에서 '갈피'를 눌러 보내주세요.")
+        }
         .onChange(of: deepLink) { _, link in
             guard let link else { return }
             deepLink = nil
@@ -152,8 +195,13 @@ public struct HomeView: View {
 
     private var unreadSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            GalpiSectionHeader("아직 안 읽은 갈피", badgeCount: viewModel.unreadCount)
-                .padding(.horizontal, Constants.unreadContentInset)
+            // 앱 안의 저장 진입점은 이 섹션 액션 자리다 — 홈은 내비게이션 바를 숨기고
+            // 하단은 탭 바(`.tabBarMinimizeBehavior`)가 쓰고 있어, 시안을 건드리지 않고
+            // 버튼을 놓을 수 있는 자리가 여기뿐이다.
+            GalpiSectionHeader("아직 안 읽은 갈피", badgeCount: viewModel.unreadCount) {
+                GalpiSectionAction("링크 저장", handler: saveFromClipboard)
+            }
+            .padding(.horizontal, Constants.unreadContentInset)
 
             if viewModel.unreadLinks.isEmpty {
                 // 저장이 0건인데 '다 읽었어요'가 뜨면 완료로 오해한다. 두 상태를 갈라 놓는다.
@@ -171,7 +219,8 @@ public struct HomeView: View {
                     GalpiEmptyState(
                         symbol: "bookmark",
                         title: "아직 갈피가 없어요",
-                        message: "읽고 싶은 글을 공유 시트에서 갈피로 보내면 여기에 쌓여요."
+                        message: "읽고 싶은 글을 공유 시트에서 갈피로 보내거나, "
+                            + "링크를 복사해 위 '링크 저장'을 누르면 여기에 쌓여요."
                     )
                     .padding(.horizontal, Constants.unreadContentInset)
                 }
@@ -183,13 +232,17 @@ public struct HomeView: View {
                             Button { path.append(.detail(link.id)) } label: {
                                 UnreadLinkCard(link: link)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(.galpiPressable)
                         }
                     }
+                    .scrollTargetLayout()
                     // 카드 그림자가 잘리지 않도록 스크롤 콘텐츠에 여백을 준다.
                     .padding(.vertical, 6)
-                    .padding(.horizontal, Constants.unreadContentInset)
                 }
+                // 좌우 여백은 `padding` 이 아니라 콘텐츠 마진으로 준다 — 패딩으로 주면
+                // `.viewAligned` 가 패딩까지 카드 폭으로 보고 스냅 위치를 16pt 씩 밀어낸다.
+                .contentMargins(.horizontal, Constants.unreadContentInset, for: .scrollContent)
+                .scrollTargetBehavior(.viewAligned)
                 .scrollIndicators(.hidden)
                 .scrollClipDisabled()
             }
@@ -215,18 +268,18 @@ public struct HomeView: View {
         VStack(alignment: .leading, spacing: 11) {
             HStack {
                 Text("이번 주 소비율")
-                    .font(GalpiFont.text(13, .semibold))
+                    .galpiFont(13, .semibold)
                     .foregroundStyle(GalpiColor.textSecondary)
                 Spacer()
                 Text("\(viewModel.consumptionPercent)%")
-                    .font(GalpiFont.text(19, .bold))
+                    .galpiFont(19, .bold, relativeTo: .title3)
                     .foregroundStyle(GalpiColor.main)
             }
 
             GalpiProgressTrack(progress: viewModel.report.consumptionRate)
 
             Text(viewModel.weeklyCaption)
-                .font(GalpiFont.text(11, .medium))
+                .galpiFont(12, .medium)
                 .foregroundStyle(GalpiColor.textSecondary)
         }
         .padding(16)
@@ -246,7 +299,8 @@ public struct HomeView: View {
                 GalpiEmptyState(
                     symbol: "tray",
                     title: "아직 꽂아둔 갈피가 없어요",
-                    message: "공유 시트에서 '갈피'를 누르면 첫 링크가 여기에 꽂혀요."
+                    message: "링크를 복사해 '링크 저장'을 누르거나 공유 시트에서 '갈피'를 "
+                        + "누르면 첫 링크가 여기에 꽂혀요."
                 )
                 .plainListRow(insets: EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
             } else {
@@ -269,6 +323,26 @@ public struct HomeView: View {
     }
 
     // MARK: - Function
+
+    /// 복사한 링크로 저장 시트를 띄운다 — 앱 안의 저장 경로(공유 확장과 같은 시트).
+    ///
+    /// 클립보드는 사용자가 이 버튼을 누른 직후에만 읽는다. `hasURLs` 는 붙여넣기 권한
+    /// 프롬프트를 띄우지 않으므로, 링크가 없으면 프롬프트 없이 안내로 끝난다.
+    private func saveFromClipboard() {
+        let pasteboard = UIPasteboard.general
+        guard pasteboard.hasURLs else {
+            isClipboardEmptyAlertPresented = true
+            return
+        }
+
+        // `url` 은 URL 로 복사된 것만 준다 — 본문에서 긁어온 링크는 문자열로만 들어온다.
+        let candidate = pasteboard.url?.absoluteString ?? pasteboard.string
+        guard let urlString = savableClipboardURLString(candidate) else {
+            isClipboardEmptyAlertPresented = true
+            return
+        }
+        clipboardLink = ClipboardLink(urlString: urlString)
+    }
 
     /// 고정 순서는 저장소가 매기므로 토글 뒤 다시 읽는다.
     private func togglePin(_ link: Link) {

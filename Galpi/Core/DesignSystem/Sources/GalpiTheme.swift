@@ -42,24 +42,47 @@ public enum GalpiColor {
     public static let glyph = Color(rgba: 0x9AA8CCFF)
 }
 
-/// 시안의 텍스트 스타일. 크기·굵기·자간이 시안 값 그대로다.
+/// 시안의 텍스트 스타일을 Dynamic Type 배율에 얹는 모디파이어.
 ///
 /// 시안은 Noto Sans KR 를 쓰지만 폰트 파일이 레포에 없고 iOS 기본 폰트에도 없다.
-/// 지금은 시스템 폰트로 그리고, 폰트를 넣게 되면 이 열거형 한 곳만 고치면 된다.
-public enum GalpiFont {
+/// 지금은 시스템 폰트로 그리고, 폰트를 넣게 되면 이 구조체 한 곳만 고치면 된다.
+///
+/// 시안 포인트 값(34/21/19/18/17/15/14/13/12)은 그대로 쓰고 `@ScaledMetric` 으로 배율만
+/// 얹는다. `Font.system(_ style:)` 로 바꾸면 시안의 크기 리듬이 깨진다.
+public struct GalpiFontModifier: ViewModifier {
+
+    // MARK: - Property
+
+    @ScaledMetric private var size: CGFloat
+    private let weight: Font.Weight
 
     // MARK: - Function
 
-    public static func text(_ size: CGFloat, _ weight: Font.Weight) -> Font {
-        .system(size: size, weight: weight)
+    public init(size: CGFloat, weight: Font.Weight, relativeTo textStyle: Font.TextStyle) {
+        self._size = ScaledMetric(wrappedValue: size, relativeTo: textStyle)
+        self.weight = weight
     }
 
-    /// 화면 상단 라지 타이틀 — 34/700, 자간 -0.8
-    public static let largeTitle = text(34, .bold)
-    /// 섹션 헤더 — 17/700
-    public static let sectionTitle = text(17, .bold)
-    /// 섹션 헤더 우측 액션 — 13/600
-    public static let sectionAction = text(13, .semibold)
+    // MARK: - Body
+
+    public func body(content: Content) -> some View {
+        content.font(.system(size: size, weight: weight))
+    }
+}
+
+public extension View {
+
+    /// 시안 포인트 값을 Dynamic Type 배율에 맞춰 키운 시스템 폰트.
+    ///
+    /// `relativeTo` 는 어떤 텍스트 스타일의 배율을 따를지 고른다 — 본문·메타는 기본값
+    /// `.body`, 라지 타이틀(34)·제목(21/19/18)은 호출부에서 성격에 맞는 스타일을 넘긴다.
+    func galpiFont(
+        _ size: CGFloat,
+        _ weight: Font.Weight,
+        relativeTo textStyle: Font.TextStyle = .body
+    ) -> some View {
+        modifier(GalpiFontModifier(size: size, weight: weight, relativeTo: textStyle))
+    }
 }
 
 /// 시안의 그림자 토큰. `blur` 는 디자인 툴 기준값이라 SwiftUI `radius` 로는 절반을 쓴다.

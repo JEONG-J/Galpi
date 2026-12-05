@@ -129,7 +129,7 @@ struct FolderEditorView: View {
                 symbol: iconName, pastel: pastel, size: 44, cornerRadius: 14, iconSize: 20
             )
             Text(displayName)
-                .font(GalpiFont.text(15, .bold))
+                .galpiFont(15, .bold)
                 .foregroundStyle(trimmedName.isEmpty ? GalpiColor.textTertiary : GalpiColor.text)
             Spacer()
         }
@@ -142,7 +142,7 @@ struct FolderEditorView: View {
 
     private var nameField: some View {
         TextField("예: 개발 아티클", text: $name)
-            .font(GalpiFont.text(15, .semibold))
+            .galpiFont(15, .semibold)
             .focused($focusedField, equals: .name)
             .submitLabel(.done)
             .modifier(InputFieldStyle(isFocused: focusedField == .name))
@@ -150,7 +150,7 @@ struct FolderEditorView: View {
 
     private func fieldLabel(_ title: String) -> some View {
         Text(title)
-            .font(GalpiFont.text(13, .semibold))
+            .galpiFont(13, .semibold)
             .foregroundStyle(GalpiColor.textSecondary)
     }
 
@@ -171,7 +171,7 @@ struct FolderEditorView: View {
             fieldLabel("아이콘")
 
             TextField("아이콘 검색 (한글·영문)", text: $iconQuery)
-                .font(GalpiFont.text(15, .medium))
+                .galpiFont(15, .medium)
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .focused($focusedField, equals: .iconQuery)
@@ -207,39 +207,48 @@ struct FolderEditorView: View {
     private func swatch(_ candidate: FolderPalette) -> some View {
         let candidatePastel = GalpiPastel(name: candidate.rawValue)
         return Button { palette = candidate } label: {
+            // 보이는 원은 34pt 그대로 두고 히트 영역만 44pt 로 넓힌다 — 프레임을 라벨
+            // 바깥에 걸면 버튼 크기만 커지고 실제로 눌리는 영역은 그대로다.
             Circle()
                 .fill(candidatePastel.foreground)
-                .frame(height: 34)
+                .frame(width: Constants.swatchDiameter, height: Constants.swatchDiameter)
                 .overlay {
                     if candidate == palette {
                         Circle().strokeBorder(GalpiColor.text.opacity(0.35), lineWidth: 2)
                     }
                 }
+                .frame(
+                    minWidth: Constants.minimumHitTarget,
+                    minHeight: Constants.minimumHitTarget
+                )
+                .contentShape(.rect)
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(candidate.rawValue)
+        .buttonStyle(.galpiPressable)
+        .accessibilityLabel(Self.paletteName(candidate))
+        .accessibilityAddTraits(candidate == palette ? [.isSelected] : [])
+    }
+
+    /// 시스템 12색의 한글 이름. `rawValue`("blue")를 그대로 읽히면 VoiceOver 가 영문으로 읽는다.
+    private static func paletteName(_ palette: FolderPalette) -> String {
+        Constants.paletteNames[palette.rawValue] ?? "직접 고른 색"
     }
 
     /// 12색 밖의 색을 고르는 자리. 시스템 `ColorPicker` 를 스와치처럼 그대로 쓴다.
     ///
-    /// 피커가 값을 쓰는 순간이 곧 "커스텀 색 선택"이라, 바인딩 setter 에서 팔레트까지 옮긴다.
+    /// 피커가 값을 쓰는 순간이 곧 "커스텀 색 선택"이라, 값이 바뀌면 팔레트도 그 색으로 옮긴다.
     private var customSwatch: some View {
-        let picked = Binding {
-            customColor
-        } set: { color in
-            customColor = color
-            palette = FolderPalette(rawValue: color.galpiHex(in: environment))
-        }
-
-        return ColorPicker("직접 선택", selection: picked, supportsOpacity: false)
+        ColorPicker("직접 선택", selection: $customColor, supportsOpacity: false)
             .labelsHidden()
-            .frame(height: 34)
+            .frame(height: Constants.swatchDiameter)
             .overlay {
                 if palette.isCustom {
                     Circle()
                         .strokeBorder(GalpiColor.text.opacity(0.35), lineWidth: 2)
                         .allowsHitTesting(false)
                 }
+            }
+            .onChange(of: customColor) { _, color in
+                palette = FolderPalette(rawValue: color.galpiHex(in: environment))
             }
     }
 
@@ -248,15 +257,28 @@ struct FolderEditorView: View {
             Image(systemName: symbol)
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(symbol == iconName ? GalpiColor.main : GalpiColor.textSecondary)
-                .frame(height: 34)
+                .frame(height: Constants.swatchDiameter)
                 .frame(maxWidth: .infinity)
                 .background(
                     symbol == iconName ? GalpiColor.tint : GalpiColor.surface,
                     in: .rect(cornerRadius: 12)
                 )
+                // 스와치와 같은 이유 — 보이는 스퀘어클은 34pt, 눌리는 영역은 44pt.
+                .frame(minHeight: Constants.minimumHitTarget)
+                .contentShape(.rect)
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(symbol)
+        .buttonStyle(.galpiPressable)
+        .accessibilityLabel(Self.iconLabel(symbol))
+        .accessibilityAddTraits(symbol == iconName ? [.isSelected] : [])
+    }
+
+    /// 아이콘을 사람이 알아들을 수 있게 — 별칭 표에 한글 낱말이 있으면 그걸 읽어준다.
+    /// 표에 없는 심볼은 점을 띄어 읽혀 `chevron.left...` 가 한 단어로 뭉치지 않게 한다.
+    private static func iconLabel(_ symbol: String) -> String {
+        if let korean = SFSymbolCatalog.koreanName(for: symbol) {
+            return "\(korean) 아이콘"
+        }
+        return "아이콘 " + symbol.replacingOccurrences(of: ".", with: " ")
     }
 
     private func loadExisting() {
@@ -312,4 +334,17 @@ fileprivate enum Constants {
     /// 한 번에 보여줄 검색 결과 수. 그리드 길이와 렌더 확인 비용을 같이 묶는다.
     /// 6열 × 6줄 — 이보다 길면 아래 '색' 섹션이 검색 결과 뒤로 묻힌다. 더 좁히는 건 검색어 몫.
     static let iconSearchLimit = 36
+
+    /// 시안의 스와치·아이콘 칸 한 변. 보이는 크기는 그대로 두고 히트 영역만 넓힌다.
+    static let swatchDiameter: CGFloat = 34
+
+    /// HIG 최소 터치 타깃.
+    static let minimumHitTarget: CGFloat = 44
+
+    /// 시스템 12색의 한글 이름 — VoiceOver 가 읽을 라벨.
+    static let paletteNames: [String: String] = [
+        "red": "빨강", "orange": "주황", "yellow": "노랑", "green": "초록",
+        "mint": "민트", "teal": "청록", "cyan": "하늘", "blue": "파랑",
+        "indigo": "남색", "purple": "보라", "pink": "분홍", "brown": "갈색",
+    ]
 }

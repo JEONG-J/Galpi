@@ -9,6 +9,15 @@ import GalpiDesignSystem
 import GalpiKit
 import SwiftUI
 
+fileprivate enum Constants {
+
+    /// 메모 박스의 최소 높이 — 시안 ④ 의 84pt. 메모가 길면 여기서 늘어난다.
+    static let memoMinHeight: CGFloat = 84
+
+    /// 편집 중 메모 박스 높이. 읽기 상태보다 넉넉히 둬 여러 줄을 보면서 고칠 수 있게 한다.
+    static let editingMemoHeight: CGFloat = 160
+}
+
 @MainActor
 @Observable
 final class LinkDetailViewModel {
@@ -156,7 +165,7 @@ struct LinkDetailView: View {
     private func heading(_ link: Link) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(link.displayTitle)
-                .font(GalpiFont.text(21, .bold))
+                .galpiFont(21, .bold, relativeTo: .title2)
                 .kerning(-0.4)
                 .foregroundStyle(GalpiColor.text)
                 .fixedSize(horizontal: false, vertical: true)
@@ -166,7 +175,7 @@ struct LinkDetailView: View {
                     .fill(GalpiColor.dash)
                     .frame(width: 14, height: 14)
                 Text("\(LinkFormat.host(link)) · \(LinkFormat.relativeDay(link.createdAt)) 저장")
-                    .font(GalpiFont.text(12, .medium))
+                    .galpiFont(12, .medium)
                     .foregroundStyle(GalpiColor.textSecondary)
             }
         }
@@ -181,16 +190,17 @@ struct LinkDetailView: View {
                 summaryHeader
 
                 Text(summary)
-                    .font(GalpiFont.text(13, .medium))
+                    .galpiFont(13, .medium)
                     .lineSpacing(13 * 0.55)
                     .foregroundStyle(GalpiColor.text)
                     .fixedSize(horizontal: false, vertical: true)
 
                 if !viewModel.tagNames.isEmpty {
-                    HStack(spacing: 7) {
+                    // 태그가 많으면 한 줄로는 넘친다 — 저장 시트와 같은 흐름 배치를 쓴다.
+                    GalpiFlowLayout(spacing: 7, lineSpacing: 7) {
                         ForEach(viewModel.tagNames, id: \.self) { name in
                             Text("#\(name)")
-                                .font(GalpiFont.text(11, .semibold))
+                                .galpiFont(12, .semibold)
                                 .foregroundStyle(GalpiColor.main)
                                 .padding(.horizontal, 10)
                                 .frame(height: 26)
@@ -209,7 +219,7 @@ struct LinkDetailView: View {
             HStack(spacing: 10) {
                 ProgressView()
                 Text("요약하는 중…")
-                    .font(GalpiFont.text(12, .semibold))
+                    .galpiFont(12, .semibold)
                     .foregroundStyle(GalpiColor.main)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -221,13 +231,13 @@ struct LinkDetailView: View {
                     summaryHeader
                     Spacer()
                     Text("만들기")
-                        .font(GalpiFont.text(12, .semibold))
+                        .galpiFont(12, .semibold)
                         .foregroundStyle(GalpiColor.main)
                 }
                 .padding(14)
                 .background(GalpiColor.aiBox, in: .rect(cornerRadius: 18))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.galpiPressable)
         }
     }
 
@@ -236,7 +246,7 @@ struct LinkDetailView: View {
             Image(systemName: "sparkles")
                 .font(.system(size: 13, weight: .semibold))
             Text("AI 요약")
-                .font(GalpiFont.text(12, .bold))
+                .galpiFont(12, .bold)
         }
         .foregroundStyle(GalpiColor.main)
     }
@@ -247,23 +257,31 @@ struct LinkDetailView: View {
         VStack(alignment: .leading, spacing: 10) {
             // 편집/저장은 상단 툴바(`toolbarActions`)로 옮겼다 — 섹션 헤더는 레이블만 남긴다.
             Text("메모")
-                .font(GalpiFont.text(15, .bold))
+                .galpiFont(15, .bold)
                 .foregroundStyle(GalpiColor.text)
 
             Group {
                 if viewModel.isEditingMemo {
+                    // `TextEditor` 는 세로 `ScrollView` 안에서 제안 높이를 받지 못해 스스로
+                    // 크기를 못 정한다 — 편집 중에만 높이를 명시하고, 그대신 읽기보다 넉넉히 준다.
                     TextEditor(text: $viewModel.memoDraft)
-                        .font(GalpiFont.text(13, .medium))
+                        .galpiFont(13, .medium)
                         .scrollContentBackground(.hidden)
+                        .frame(height: Constants.editingMemoHeight)
                 } else {
+                    // 고정 높이면 긴 메모가 잘린다. 최소 높이만 잡고 길면 늘어나게 둔다.
                     Text(link.memo ?? "이 갈피에 남길 메모를 적어보세요.")
-                        .font(GalpiFont.text(13, .medium))
+                        .galpiFont(13, .medium)
                         .foregroundStyle(GalpiColor.textSecondary)
-                        .frame(maxWidth: .infinity, alignment: .topLeading)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(
+                            maxWidth: .infinity,
+                            minHeight: Constants.memoMinHeight,
+                            alignment: .topLeading
+                        )
                 }
             }
             .padding(14)
-            .frame(height: 84, alignment: .topLeading)
             .background(GalpiColor.surface, in: .rect(cornerRadius: 16))
         }
     }

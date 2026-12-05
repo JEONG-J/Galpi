@@ -37,12 +37,6 @@ public struct GalpiEmptyState: View {
     private let message: String
     private let action: Action?
 
-    // 토큰 크기(15·12·13)를 기준값으로 두고 Dynamic Type 배율만 얹는다. `GalpiFont` 는 고정
-    // 크기라 앱 전체가 배율을 따르지 않지만, 이 카드는 높이가 고정돼 있지 않아 늘어나도 안전하다.
-    @ScaledMetric(relativeTo: .headline) private var titleSize: CGFloat = 15
-    @ScaledMetric(relativeTo: .footnote) private var messageSize: CGFloat = 12
-    @ScaledMetric(relativeTo: .footnote) private var actionSize: CGFloat = 13
-
     // MARK: - Function
 
     public init(symbol: String, title: String, message: String, action: Action? = nil) {
@@ -63,10 +57,10 @@ public struct GalpiEmptyState: View {
 
             VStack(spacing: 6) {
                 Text(title)
-                    .font(GalpiFont.text(titleSize, .bold))
+                    .galpiFont(15, .bold, relativeTo: .headline)
                     .foregroundStyle(GalpiColor.text)
                 Text(message)
-                    .font(GalpiFont.text(messageSize, .medium))
+                    .galpiFont(12, .medium, relativeTo: .footnote)
                     .foregroundStyle(GalpiColor.textSecondary)
             }
             // 큰 글자 크기에서 문구가 잘리지 않고 줄을 늘려 잡게 한다.
@@ -78,14 +72,14 @@ public struct GalpiEmptyState: View {
             if let action {
                 Button(action: action.handler) {
                     Text(action.title)
-                        .font(GalpiFont.text(actionSize, .semibold))
+                        .galpiFont(13, .semibold, relativeTo: .footnote)
                         .foregroundStyle(GalpiColor.main)
                         .padding(.horizontal, 18)
                         // 문구 길이·글자 크기와 무관하게 최소 터치 영역 44pt 를 지킨다.
                         .frame(minHeight: 44)
                         .background(GalpiColor.tint, in: .capsule)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.galpiPressable)
             }
         }
         .frame(maxWidth: .infinity)

@@ -34,6 +34,9 @@ public enum GalpiConstants {
 
     /// 미열람 리마인드 알림 식별자. 항상 한 건만 예약하므로 고정값을 재사용한다.
     public static let reminderNotificationIdentifier = "galpi.reminder.unread"
+
+    /// 알림 `userInfo` 에 딥링크를 싣는 키 — 예약하는 쪽과 탭을 받는 쪽이 같은 값을 봐야 한다.
+    public static let notificationDeepLinkKey = "deepLink"
 }
 
 /// 위젯·알림에서 앱으로 들어오는 딥링크.
@@ -70,5 +73,20 @@ public enum GalpiDeepLink: Equatable, Sendable {
         case .link(let id):
             URL(string: "\(GalpiConstants.urlScheme)://link/\(id.uuidString)")!
         }
+    }
+
+    /// 알림 `userInfo` 에 실린 딥링크. 키나 형식이 어긋나면 `nil`.
+    ///
+    /// 알림 탭은 `onOpenURL` 로 오지 않고 `UNUserNotificationCenterDelegate` 로만 오므로,
+    /// 싣는 쪽(`ReminderScheduler`)과 꺼내는 쪽이 어긋나지 않게 두 방향을 같이 둔다.
+    public init?(userInfo: [AnyHashable: Any]) {
+        guard let string = userInfo[GalpiConstants.notificationDeepLinkKey] as? String,
+              let url = URL(string: string) else { return nil }
+        self.init(url: url)
+    }
+
+    /// 알림에 실어 보낼 `userInfo`.
+    public var notificationUserInfo: [String: String] {
+        [GalpiConstants.notificationDeepLinkKey: url.absoluteString]
     }
 }
