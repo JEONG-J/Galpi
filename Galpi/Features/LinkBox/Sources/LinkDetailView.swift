@@ -56,7 +56,9 @@ final class LinkDetailViewModel {
         guard let url = link?.url else { return }
         try? useCases.recordVisit.execute(linkID: linkID, at: .now)
         openURL(url)
-        load()
+        // 열람 기록에 묶인 전환 — 안 읽음 리본이 회수된다(기본 전환이 투명도라
+        // '동작 줄이기'에서도 페이드만 남는다).
+        withAnimation(GalpiMotion.stateChange) { load() }
     }
 
     func saveMemo() {
@@ -83,6 +85,23 @@ final class LinkDetailViewModel {
         guard !isSummarizing else { return }
         isSummarizing = true
         await useCases.enrichLink.execute(linkID: linkID, includeSummary: true)
+        isSummarizing = false
+        load()
+    }
+
+    /// 제목이 비어 있는 갈피를 화면에 들어온 김에 다시 채운다.
+    ///
+    /// 공유 확장에서 저장하면 저장 직후의 enrich 가 확장 프로세스 종료로 중간에 끊겨 제목이
+    /// 빈 링크가 남는다. 앱(포그라운드)에서 그 갈피를 열 때 한 번 더 돌린다 —
+    /// `EnrichLinkUseCase` 가 비어 있는 값만 채우므로 여러 번 돌아도 결과가 같다.
+    func backfillIfNeeded() async {
+        if link == nil { load() }
+        guard let link, link.title.isEmpty, !isSummarizing else { return }
+
+        let includeSummary = useCases.settings.isAIOrganizeEnabled && link.summary == nil
+        // 요약까지 받는 경우에는 '만들기' 버튼 대신 진행 상태를 보여주고, 수동 요약과 겹치지 않게 한다.
+        isSummarizing = includeSummary
+        await useCases.enrichLink.execute(linkID: linkID, includeSummary: includeSummary)
         isSummarizing = false
         load()
     }
@@ -115,7 +134,8 @@ struct LinkDetailView: View {
                         imageData: link.thumbnailData,
                         symbol: link.glyphSymbol,
                         cornerRadius: 20,
-                        glyphSize: 46
+                        glyphSize: 46,
+                        pastel: link.pastel
                     )
                     .frame(height: 182)
 
@@ -147,6 +167,7 @@ struct LinkDetailView: View {
         // 시안 ④ 는 하단이 '원문 열기' 버튼이라 탭 바가 없다.
         .toolbar(.hidden, for: .tabBar)
         .onAppear { viewModel.load() }
+        .task { await viewModel.backfillIfNeeded() }
         .confirmationDialog(
             "이 갈피를 삭제할까요?",
             isPresented: $isDeleteConfirmPresented,
@@ -164,19 +185,30 @@ struct LinkDetailView: View {
 
     private func heading(_ link: Link) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(link.displayTitle)
+            Text(LinkFormat.title(link))
                 .galpiFont(21, .bold, relativeTo: .title2)
                 .kerning(-0.4)
                 .foregroundStyle(GalpiColor.text)
                 .fixedSize(horizontal: false, vertical: true)
+                .accessibilityLabel(link.displayTitle)
 
             HStack(spacing: 8) {
-                Circle()
-                    .fill(GalpiColor.dash)
-                    .frame(width: 14, height: 14)
-                Text("\(LinkFormat.host(link)) · \(LinkFormat.relativeDay(link.createdAt)) 저장")
+                // 읽었으면 그리지 않는다 — 자리는 `HStack` 이 거둔다.
+                if link.isUnread {
+                    Image(systemName: "bookmark.fill")
+                        .galpiFont(12, .semibold)
+                        .foregroundStyle(GalpiColor.main)
+                        .accessibilityLabel("안 읽음")
+                }
+                Text(
+                    "\(LinkFormat.wrappable(host: LinkFormat.host(link))) · "
+                        + "\(LinkFormat.relativeDay(link.createdAt)) 저장"
+                )
                     .galpiFont(12, .medium)
                     .foregroundStyle(GalpiColor.textSecondary)
+                    .accessibilityLabel(
+                        "\(LinkFormat.host(link)) · \(LinkFormat.relativeDay(link.createdAt)) 저장"
+                    )
             }
         }
     }
@@ -199,22 +231,15 @@ struct LinkDetailView: View {
                     // 태그가 많으면 한 줄로는 넘친다 — 저장 시트와 같은 흐름 배치를 쓴다.
                     GalpiFlowLayout(spacing: 7, lineSpacing: 7) {
                         ForEach(viewModel.tagNames, id: \.self) { name in
-                            Text("#\(name)")
-                                .galpiFont(12, .semibold)
-                                .foregroundStyle(GalpiColor.main)
-                                .padding(.horizontal, 10)
-                                .frame(height: 26)
-                                .background(
-                                    GalpiColor.surface.opacity(0.8),
-                                    in: .rect(cornerRadius: 13)
-                                )
+                            // 반투명 `aiBox` 안이라 선택 채움(`tint`)을 쓰면 반투명이 겹친다.
+                            GalpiChip("#\(name)")
                         }
                     }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(14)
-            .background(GalpiColor.aiBox, in: .rect(cornerRadius: 18))
+            .background(GalpiColor.aiBox, in: .rect(cornerRadius: GalpiRadius.card))
         } else if viewModel.isSummarizing {
             HStack(spacing: 10) {
                 ProgressView()
@@ -224,7 +249,7 @@ struct LinkDetailView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(14)
-            .background(GalpiColor.aiBox, in: .rect(cornerRadius: 18))
+            .background(GalpiColor.aiBox, in: .rect(cornerRadius: GalpiRadius.card))
         } else if viewModel.canSummarize {
             Button { Task { await viewModel.summarize() } } label: {
                 HStack(spacing: 6) {
@@ -235,7 +260,7 @@ struct LinkDetailView: View {
                         .foregroundStyle(GalpiColor.main)
                 }
                 .padding(14)
-                .background(GalpiColor.aiBox, in: .rect(cornerRadius: 18))
+                .background(GalpiColor.aiBox, in: .rect(cornerRadius: GalpiRadius.card))
             }
             .buttonStyle(.galpiPressable)
         }
@@ -246,7 +271,7 @@ struct LinkDetailView: View {
             Image(systemName: "sparkles")
                 .font(.system(size: 13, weight: .semibold))
             Text("AI 요약")
-                .galpiFont(12, .bold)
+                .galpiFont(13, .semibold)
         }
         .foregroundStyle(GalpiColor.main)
     }
@@ -272,7 +297,10 @@ struct LinkDetailView: View {
                     // 고정 높이면 긴 메모가 잘린다. 최소 높이만 잡고 길면 늘어나게 둔다.
                     Text(link.memo ?? "이 갈피에 남길 메모를 적어보세요.")
                         .galpiFont(13, .medium)
-                        .foregroundStyle(GalpiColor.textSecondary)
+                        // 값과 안내를 색으로 가른다 — 플레이스홀더만 보조색이다.
+                        .foregroundStyle(
+                            link.memo == nil ? GalpiColor.textSecondary : GalpiColor.text
+                        )
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(
                             maxWidth: .infinity,
@@ -311,7 +339,9 @@ struct LinkDetailView: View {
                 } label: {
                     Image(systemName: isFavorite ? "star.fill" : "star")
                 }
-                .tint(isFavorite ? .orange : GalpiColor.text)
+                // 시스템 `.orange` 는 흰 배경 위 2.20:1 로 본문 기준(4.5:1)에 못 미친다 —
+                // 디자인 시스템이 대비를 맞춰 둔 노란색 전경(#8D6600, 5.21:1)을 쓴다.
+                .tint(isFavorite ? GalpiPastel.yellow.foreground : GalpiColor.text)
                 .accessibilityLabel(isFavorite ? "즐겨찾기 해제" : "즐겨찾기")
             }
 
@@ -346,7 +376,7 @@ struct LinkDetailView: View {
                     } label: {
                         Label("삭제", systemImage: "trash")
                     }
-                    .tint(.red)
+                    .linkSwipeTint(.destructive)
                 } label: {
                     Image(systemName: "ellipsis")
                 }

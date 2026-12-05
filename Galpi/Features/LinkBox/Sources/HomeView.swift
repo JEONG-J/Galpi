@@ -8,7 +8,6 @@
 import GalpiDesignSystem
 import GalpiKit
 import SwiftUI
-import UIKit
 
 fileprivate enum Constants {
 
@@ -17,6 +16,37 @@ fileprivate enum Constants {
     /// 카드·빈 상태가 '이번 주 소비율'·'최근 저장' 카드와 같은 x 에 남는다.
     /// 섹션 헤더도 같은 값 — 검색·보관함처럼 헤더를 카드 좌측 라인에 맞춘다.
     static let unreadContentInset: CGFloat = 16
+
+    /// 히어로 워시 높이 — 히어로와 캐러셀 뒤를 덮고 `background` 로 사라진다.
+    static let heroWashHeight: CGFloat = 360
+    /// 워시를 첫 행 위로 끌어올리는 길이 — 상태 바 아래 빈 띠까지 같은 색으로 잇는다.
+    static let heroWashBleed: CGFloat = 120
+    /// 마스코트와 히어로 글자 사이.
+    static let heroMascotSpacing: CGFloat = 12
+    /// 진입 모션을 받는 앞쪽 카드 수 — 뒤쪽 카드는 화면 밖이라 바로 보인다.
+    static let entranceCardCount = 4
+    /// 진입 모션의 카드 간 시차.
+    static let entranceStagger: Double = 0.05
+    /// 진입 전 카드가 밀려 있는 거리.
+    static let entranceOffset: CGFloat = 24
+}
+
+/// 홈 히어로가 보여 줄 상태. 미열람이 있으면 저장 여부와 상관없이 '돌아온 갈피'가 우선이다.
+enum HomeHeroState: Equatable {
+    /// 저장 0건.
+    case empty
+    /// 저장은 있지만 미열람 0건 — 축하하지 않는다.
+    case caughtUp
+    /// 미열람 n건이 다시 펼쳐지길 기다린다.
+    case returning(count: Int)
+
+    init(hasSavedLinks: Bool, unreadCount: Int) {
+        if unreadCount > 0 {
+            self = .returning(count: unreadCount)
+        } else {
+            self = hasSavedLinks ? .caughtUp : .empty
+        }
+    }
 }
 
 /// 탭 안에서 이동하는 화면들.
@@ -26,18 +56,22 @@ enum LinkRoute: Hashable {
 }
 
 /// 클립보드에서 집어온, 저장 시트에 넘길 링크. `String` 을 `sheet(item:)` 에 쓰려면 식별자가 필요하다.
-struct ClipboardLink: Identifiable {
+public struct ClipboardLink: Identifiable {
 
-    let urlString: String
+    public let urlString: String
 
-    var id: String { urlString }
+    public var id: String { urlString }
+
+    public init(urlString: String) {
+        self.urlString = urlString
+    }
 }
 
 /// 클립보드 문자열에서 갈피로 꽂을 수 있는 링크를 고른다.
 ///
 /// `tel:`·`mailto:` 처럼 열어 읽을 수 없는 스킴은 저장해도 상세 화면에서 할 일이 없다.
 /// 스킴이 아예 없는 `example.com/글` 은 공유 확장과 같은 규칙(`NormalizedURL`)으로 받는다.
-func savableClipboardURLString(_ raw: String?) -> String? {
+public func savableClipboardURLString(_ raw: String?) -> String? {
     guard let raw else { return nil }
     let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
 
@@ -46,6 +80,17 @@ func savableClipboardURLString(_ raw: String?) -> String? {
         return nil
     }
     return NormalizedURL.canonical(trimmed)
+}
+
+/// 클립보드의 URL 표현을 먼저 보고, 못 쓰면 문자열 표현으로 넘어간다.
+///
+/// Safari '복사'는 URL 로, 본문에서 긁은 링크는 문자열로만 들어온다. 문자열은 URL 이 통과하지
+/// 못했을 때만 읽는다(`@autoclosure`) — 읽을 때마다 붙여넣기 권한을 물을 수 있어서다.
+public func savableClipboardURLString(
+    url: URL?,
+    string: @autoclosure () -> String?
+) -> String? {
+    savableClipboardURLString(url?.absoluteString) ?? savableClipboardURLString(string())
 }
 
 @MainActor
@@ -100,6 +145,10 @@ final class HomeViewModel {
 
     /// 이번 주에 저장도 읽음도 없는 상태 — 소비율 0% 를 보여줄 이유가 없다.
     var hasWeeklyActivity: Bool { report.savedCount > 0 || report.readCount > 0 }
+
+    var heroState: HomeHeroState {
+        HomeHeroState(hasSavedLinks: hasSavedLinks, unreadCount: unreadCount)
+    }
 }
 
 /// 홈 탭 — 시안 ① 프레임.
@@ -110,17 +159,33 @@ public struct HomeView: View {
     @State private var viewModel: HomeViewModel
     @State private var path: [LinkRoute] = []
     @State private var deletionTarget: Link?
-    @State private var clipboardLink: ClipboardLink?
-    @State private var isClipboardEmptyAlertPresented = false
+    /// 세션당 1회 진입 모션이 끝났는지 — 탭을 오가도 다시 돌지 않는다.
+    @State private var hasEntered = false
+    /// 방금 저장돼 캐러셀에 꽂힌 카드 — 테두리 강조가 사라지면 비운다.
+    @State private var justSavedID: UUID?
     @Binding private var deepLink: GalpiDeepLink?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private let useCases: GalpiUseCases
 
+    /// 앱 어디서든 저장이 끝날 때마다 오르는 값 — 저장 시트는 탭 바 액세서리가 띄운다.
+    private let savedTick: Int
+
+    /// 스플래시·온보딩이 걷혀 홈이 보이는지. 보이기 전에는 진입 모션을 아껴 둔다.
+    private let isRevealed: Bool
+
     // MARK: - Function
 
-    public init(useCases: GalpiUseCases, deepLink: Binding<GalpiDeepLink?> = .constant(nil)) {
+    public init(
+        useCases: GalpiUseCases,
+        deepLink: Binding<GalpiDeepLink?> = .constant(nil),
+        savedTick: Int = 0,
+        isRevealed: Bool = true
+    ) {
         self.useCases = useCases
         _deepLink = deepLink
+        self.savedTick = savedTick
+        self.isRevealed = isRevealed
         _viewModel = State(initialValue: HomeViewModel(useCases: useCases))
     }
 
@@ -135,16 +200,25 @@ public struct HomeView: View {
                 // '최근 저장' 섹션 카드와 좌우 라인을 그대로 맞춘다.
                 Section {
                     unreadSection
+                        // 워시는 `List` 배경이 아니라 첫 행 뒤에 붙인다 — 고정 배경이면
+                        // 스크롤 중 탭 바 유리 아래로 색이 비친다.
+                        .background(alignment: .top) { HomeHeroWash() }
                         .plainListRow(
                             insets: EdgeInsets(top: 8, leading: 0, bottom: 0, trailing: 0)
                         )
                 }
                 .listSectionMargins(.horizontal, 0)
 
-                weeklyStatCard
-                    .plainListRow(insets: EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0))
+                // 저장이 0건이면 0% 리포트와 빈 '최근 저장'이 같은 안내를 세 번 반복한다 —
+                // 첫 화면은 안 읽은 갈피 섹션의 안내 하나로 끝낸다.
+                if viewModel.hasSavedLinks {
+                    weeklyStatCard
+                        .plainListRow(
+                            insets: EdgeInsets(top: 8, leading: 0, bottom: 8, trailing: 0)
+                        )
 
-                recentSection
+                    recentSection
+                }
             }
             .listStyle(.insetGrouped)
             .listSectionSpacing(18)
@@ -161,23 +235,16 @@ public struct HomeView: View {
                 onDeleted: viewModel.load
             )
         }
-        .onAppear { viewModel.load() }
-        .sheet(item: $clipboardLink) { target in
-            SaveLinkSheet(urlString: target.urlString, useCases: useCases) { outcome in
-                switch outcome {
-                case .saved:
-                    viewModel.load()
-                case .duplicate(let id):
-                    path = [.detail(id)]
-                case nil:
-                    break
-                }
-            }
+        .onAppear {
+            viewModel.load()
+            enterIfRevealed()
         }
-        .alert("복사한 링크가 없어요", isPresented: $isClipboardEmptyAlertPresented) {
-            Button("확인", role: .cancel) {}
-        } message: {
-            Text("저장할 링크를 먼저 복사하거나, 공유 시트에서 '갈피'를 눌러 보내주세요.")
+        .onChange(of: isRevealed) { enterIfRevealed() }
+        // 저장 기록에 묶인 전환 — 새 갈피가 캐러셀 맨 앞에 꽂히는 걸 보여준다.
+        .onChange(of: savedTick) {
+            let previousIDs = Set(viewModel.unreadLinks.map(\.id))
+            withAnimation(GalpiMotion.lively) { viewModel.load() }
+            justSavedID = viewModel.unreadLinks.first { !previousIDs.contains($0.id) }?.id
         }
         .onChange(of: deepLink) { _, link in
             guard let link else { return }
@@ -194,14 +261,10 @@ public struct HomeView: View {
     // MARK: - 아직 안 읽은 갈피
 
     private var unreadSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            // 앱 안의 저장 진입점은 이 섹션 액션 자리다 — 홈은 내비게이션 바를 숨기고
-            // 하단은 탭 바(`.tabBarMinimizeBehavior`)가 쓰고 있어, 시안을 건드리지 않고
-            // 버튼을 놓을 수 있는 자리가 여기뿐이다.
-            GalpiSectionHeader("아직 안 읽은 갈피", badgeCount: viewModel.unreadCount) {
-                GalpiSectionAction("링크 저장", handler: saveFromClipboard)
-            }
-            .padding(.horizontal, Constants.unreadContentInset)
+        VStack(alignment: .leading, spacing: 16) {
+            // 히어로가 '아직 안 읽은 갈피' 섹션 헤더와 배지를 대신한다.
+            HomeHero(state: viewModel.heroState, showsCount: hasEntered || reduceMotion)
+                .padding(.horizontal, Constants.unreadContentInset)
 
             if viewModel.unreadLinks.isEmpty {
                 // 저장이 0건인데 '다 읽었어요'가 뜨면 완료로 오해한다. 두 상태를 갈라 놓는다.
@@ -220,21 +283,32 @@ public struct HomeView: View {
                         symbol: "bookmark",
                         title: "아직 갈피가 없어요",
                         message: "읽고 싶은 글을 공유 시트에서 갈피로 보내거나, "
-                            + "링크를 복사해 위 '링크 저장'을 누르면 여기에 쌓여요."
+                            + "링크를 복사해 아래 '링크 저장'을 누르면 여기에 쌓여요."
                     )
                     .padding(.horizontal, Constants.unreadContentInset)
                 }
             } else {
                 ScrollView(.horizontal) {
-                    // 큰 Dynamic Type 에서 카드 높이가 벌어져도 상단은 맞춰 둔다.
+                    // 제목 길이가 달라도 카드 높이를 가장 긴 카드에 맞춘다 — 높이를 고정한 뒤
+                    // 각 카드가 그 높이까지 늘어난다.
                     HStack(alignment: .top, spacing: 12) {
-                        ForEach(viewModel.unreadLinks) { link in
+                        ForEach(
+                            Array(viewModel.unreadLinks.enumerated()), id: \.element.id
+                        ) { index, link in
                             Button { path.append(.detail(link.id)) } label: {
                                 UnreadLinkCard(link: link)
+                                    .overlay {
+                                        if link.id == justSavedID {
+                                            SavedCardHighlight { justSavedID = nil }
+                                        }
+                                    }
                             }
                             .buttonStyle(.galpiPressable)
+                            .modifier(entrance(at: index))
+                            .transition(insertionTransition)
                         }
                     }
+                    .fixedSize(horizontal: false, vertical: true)
                     .scrollTargetLayout()
                     // 카드 그림자가 잘리지 않도록 스크롤 콘텐츠에 여백을 준다.
                     .padding(.vertical, 6)
@@ -272,7 +346,7 @@ public struct HomeView: View {
                     .foregroundStyle(GalpiColor.textSecondary)
                 Spacer()
                 Text("\(viewModel.consumptionPercent)%")
-                    .galpiFont(19, .bold, relativeTo: .title3)
+                    .galpiFont(21, .bold, relativeTo: .title2)
                     .foregroundStyle(GalpiColor.main)
             }
 
@@ -322,32 +396,190 @@ public struct HomeView: View {
         }
     }
 
+    /// 새 카드는 위에서 내려와 꽂히고, 읽어서 빠질 때는 흐려지기만 한다.
+    /// '동작 줄이기'가 켜져 있으면 방향감만 빼고 꽂힌 사실은 투명도로 남긴다.
+    private var insertionTransition: AnyTransition {
+        guard !reduceMotion else { return .opacity }
+        return .asymmetric(
+            insertion: .push(from: .top).combined(with: .opacity),
+            removal: .opacity
+        )
+    }
+
+    /// 앞 4장은 오른쪽에서 밀려 들어오고, '동작 줄이기'면 시차 없이 투명도만 바뀐다.
+    private func entrance(at index: Int) -> CardEntrance {
+        let isAnimated = index < Constants.entranceCardCount
+        return CardEntrance(
+            isVisible: hasEntered || !isAnimated,
+            offset: reduceMotion ? 0 : Constants.entranceOffset,
+            animation: reduceMotion
+                ? .easeInOut(duration: 0.2)
+                : GalpiMotion.lively.delay(Double(index) * Constants.entranceStagger),
+            trigger: hasEntered
+        )
+    }
+
     // MARK: - Function
 
-    /// 복사한 링크로 저장 시트를 띄운다 — 앱 안의 저장 경로(공유 확장과 같은 시트).
-    ///
-    /// 클립보드는 사용자가 이 버튼을 누른 직후에만 읽는다. `hasURLs` 는 붙여넣기 권한
-    /// 프롬프트를 띄우지 않으므로, 링크가 없으면 프롬프트 없이 안내로 끝난다.
-    private func saveFromClipboard() {
-        let pasteboard = UIPasteboard.general
-        guard pasteboard.hasURLs else {
-            isClipboardEmptyAlertPresented = true
-            return
-        }
-
-        // `url` 은 URL 로 복사된 것만 준다 — 본문에서 긁어온 링크는 문자열로만 들어온다.
-        let candidate = pasteboard.url?.absoluteString ?? pasteboard.string
-        guard let urlString = savableClipboardURLString(candidate) else {
-            isClipboardEmptyAlertPresented = true
-            return
-        }
-        clipboardLink = ClipboardLink(urlString: urlString)
+    private func enterIfRevealed() {
+        guard isRevealed, !hasEntered else { return }
+        hasEntered = true
     }
 
     /// 고정 순서는 저장소가 매기므로 토글 뒤 다시 읽는다.
     private func togglePin(_ link: Link) {
         useCases.togglePin(link)
         viewModel.load()
+    }
+}
+
+// MARK: - 히어로
+
+/// 홈 맨 위 — '돌아올 갈피'가 몇 개인지 34pt 숫자로 세운다. 마스코트는 정지 그림이다.
+private struct HomeHero: View {
+
+    // MARK: - Property
+
+    let state: HomeHeroState
+    /// 진입 모션 전에는 0 을 보여 주고, 진입하면 `numericText` 로 n 까지 올린다.
+    let showsCount: Bool
+
+    // MARK: - Body
+
+    var body: some View {
+        // 글자 칸이 모자라면 마스코트가 먼저 빠지고 글자는 전부 남는다.
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: Constants.heroMascotSpacing) {
+                copy
+                Spacer(minLength: 0)
+                GalpiMascotIllustration()
+            }
+            copy
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityText)
+        .accessibilityAddTraits(.isHeader)
+    }
+
+    private var copy: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            eyebrow
+            // 워시 위 글자는 `text`·`main` 만 — `textSecondary` 는 4.06:1 로 모자란다.
+            switch state {
+            case .returning(let count):
+                // 숫자 줄과 문장 줄을 두 `Text` 로 나눠 줄이 의도한 자리에서만 바뀐다.
+                HStack(alignment: .firstTextBaseline, spacing: 2) {
+                    Text("\(showsCount ? count : 0)")
+                        .galpiFont(34, .heavy, relativeTo: .largeTitle)
+                        .kerning(-0.5)
+                        .foregroundStyle(GalpiColor.main)
+                        .contentTransition(.numericText(value: Double(showsCount ? count : 0)))
+                    Text("개")
+                        .galpiFont(21, .bold, relativeTo: .title2)
+                        .foregroundStyle(GalpiColor.text)
+                }
+                headline("오늘 다시 볼 갈피")
+            case .caughtUp:
+                headline("새로 펼칠 갈피가 없어요")
+            case .empty:
+                headline("첫 갈피를 꽂아 볼까요")
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var eyebrow: some View {
+        HStack(spacing: 5) {
+            if case .returning = state {
+                // '돌아온 갈피' 리본 — 코랄은 이 표식과 미열람 카드의 점에만 쓴다.
+                Image(systemName: "bookmark.fill")
+                    .galpiFont(12, .bold)
+                    .foregroundStyle(GalpiColor.returnAccent)
+            }
+            Text(state == .empty ? "갈피" : "아직 안 읽은 갈피")
+                .galpiFont(13, .semibold)
+                .foregroundStyle(GalpiColor.main)
+        }
+    }
+
+    private func headline(_ text: String) -> some View {
+        Text(text)
+            .galpiFont(21, .bold, relativeTo: .title2)
+            .kerning(-0.3)
+            .foregroundStyle(GalpiColor.text)
+    }
+
+    private var accessibilityText: String {
+        switch state {
+        case .returning(let count): "아직 안 읽은 갈피 \(count)개, 오늘 다시 볼 갈피"
+        case .caughtUp: "아직 안 읽은 갈피, 새로 펼칠 갈피가 없어요"
+        case .empty: "갈피, 첫 갈피를 꽂아 볼까요"
+        }
+    }
+}
+
+/// 히어로 워시 — 정적 세로 그라데이션 1장. 스크롤하면 첫 행과 함께 올라간다.
+private struct HomeHeroWash: View {
+
+    var body: some View {
+        LinearGradient(
+            stops: [
+                .init(color: GalpiColor.heroWashTop, location: 0),
+                .init(color: GalpiColor.heroWashMiddle, location: 0.55),
+                .init(color: GalpiColor.background, location: 1),
+            ],
+            startPoint: .top,
+            endPoint: .bottom
+        )
+        .frame(height: Constants.heroWashHeight + Constants.heroWashBleed)
+        .padding(.top, -Constants.heroWashBleed)
+        .accessibilityHidden(true)
+    }
+}
+
+// MARK: - 진입·저장 모션
+
+/// 홈 첫 진입 때 카드가 밀려 들어오는 모습. `isVisible` 이 바뀔 때만 움직인다.
+private struct CardEntrance: ViewModifier {
+
+    let isVisible: Bool
+    let offset: CGFloat
+    let animation: Animation
+    let trigger: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(isVisible ? 1 : 0)
+            .offset(x: isVisible ? 0 : offset)
+            .animation(animation, value: trigger)
+    }
+}
+
+/// 방금 꽂힌 카드의 `main` 2pt 테두리 — 1.2초('동작 줄이기'면 0.6초)에 걸쳐 사라진다.
+private struct SavedCardHighlight: View {
+
+    // MARK: - Property
+
+    let onFinish: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var opacity: Double = 1
+
+    // MARK: - Body
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: GalpiRadius.prominent)
+            .strokeBorder(GalpiColor.main, lineWidth: 2)
+            .opacity(opacity)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .onAppear {
+                withAnimation(.easeOut(duration: reduceMotion ? 0.6 : 1.2)) {
+                    opacity = 0
+                } completion: {
+                    onFinish()
+                }
+            }
     }
 }
 

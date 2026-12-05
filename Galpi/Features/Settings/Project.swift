@@ -1,4 +1,4 @@
 import ProjectDescription
 import ProjectDescriptionHelpers
 
-let project = featureProject(name: "Settings")
+let project = featureProject(name: "Settings", includesTests: true)
