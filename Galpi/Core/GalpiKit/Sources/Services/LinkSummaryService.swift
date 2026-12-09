@@ -254,6 +254,9 @@ public struct DefaultLinkSummaryService: LinkSummaryService {
     /// 전부 `nil` 하나로 합치면 "이 기기에서는 원래 안 된다"와 "이 문서만 길어서 실패"가
     /// 구분되지 않아, 간헐적 실패를 쫓을 단서가 사라진다.
     private static func logFailure(_ error: any Error) {
+        // shortcut: CI 의 Xcode 26.4 SDK 에는 iOS 27 에러 타입이 없어 컴파일 타임에 거른다 —
+        // 26.x 지원을 접으면 가드를 제거한다.
+        #if compiler(>=6.4)
         if #available(iOS 27.0, *), let modelError = error as? LanguageModelError {
             switch modelError {
             case .contextSizeExceeded(let exceeded):
@@ -273,6 +276,8 @@ public struct DefaultLinkSummaryService: LinkSummaryService {
             logger.notice("요약 실패 — 모델 사용 불가: \(String(describing: assetError), privacy: .public)")
             return
         }
+
+        #endif
 
         if let generationError = error as? LanguageModelSession.GenerationError {
             switch generationError {
