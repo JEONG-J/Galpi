@@ -51,6 +51,9 @@ struct GalpiApp: App {
     // MARK: - Function
 
     init() {
+        #if DEBUG
+        GalpiModelContainer.applyDemoStoreLaunchArgument()
+        #endif
         // 단축어·Spotlight 질의가 이 프로세스를 먼저 깨웠으면 그때 열린 컨테이너·묶음을
         // 그대로 쓴다. 여기서 또 열면 CloudKit 미러링 스택이 두 벌 돌고, 인메모리 폴백
         // 상태에서는 두 컨테이너가 서로 다른 데이터를 본다.

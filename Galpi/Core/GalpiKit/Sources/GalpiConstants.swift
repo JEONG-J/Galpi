@@ -25,6 +25,14 @@ public enum GalpiConstants {
     /// App Group 안의 SwiftData 스토어 파일명.
     public static let storeFileName = "Galpi.store"
 
+    #if DEBUG
+    /// 촬영 모드 스토어 파일명 — 실제 스토어와 분리돼 있고 CloudKit 에 올라가지 않는다.
+    public static let demoStoreFileName = "Galpi.demo.store"
+
+    /// 촬영 모드 플래그 키 — launch argument 이름이자 App Group defaults 키.
+    public static let demoStoreKey = "GalpiDemoStore"
+    #endif
+
     /// 딥링크 스킴 — `galpi://unread`, `galpi://link/{id}`
     public static let urlScheme = "galpi"
 
