@@ -25,11 +25,10 @@ let project = Project(
                     "CFBundleShortVersionString": "$(MARKETING_VERSION)",
                     "CFBundleVersion": "$(CURRENT_PROJECT_VERSION)",
                     // 첫 프레임은 파란 스플래시다. 비워 두면 그 앞이 흰 화면으로 깜빡인다 —
-                    // 스플래시 그라디언트의 화면 한가운데 색으로 이어 붙인다.
-                    "UILaunchScreen": [
-                        "UIColorName": "LaunchBackground",
-                        "UIImageName": "",
-                    ],
+                    // 스플래시 그라디언트의 화면 한가운데 색 한 장짜리 스토리보드로 이어 붙인다.
+                    // 색을 에셋 카탈로그(`UIColorName`)에 두면 Xcode Cloud 가 카탈로그와 `.icon` 을
+                    // 따로 컴파일해 앱 아이콘을 못 찾는다 — 앱 타깃에 `.xcassets` 를 두지 않는다.
+                    "UILaunchStoryboardName": "LaunchScreen",
                     // 위젯·알림 딥링크 (`galpi://unread`, `galpi://link/{id}`) — 설계 문서 §7-③·④
                     "CFBundleURLTypes": [
                         [
@@ -58,8 +57,7 @@ let project = Project(
                 // 스플래시 리본 — 아이콘 포그라운드와 같은 그림. `.icon` 번들은 actool 이
                 // 컴파일해 버려 안의 png 를 런타임에 못 읽으므로 따로 한 벌 둔다.
                 "Galpi/Resources/SplashRibbon.png",
-                // 런치 스크린 배경색(`LaunchBackground`) — Info.plist 는 카탈로그 색 이름만 받는다.
-                "Galpi/Resources/Assets.xcassets",
+                "Galpi/Resources/LaunchScreen.storyboard",
             ],
             buildableFolders: [
                 "Galpi/Sources",
