@@ -129,7 +129,7 @@ public struct SearchView: View {
                     )
                 } else {
                     ForEach(viewModel.results) { link in
-                        LinkListRow(link: link, onTogglePin: togglePin) { deletionTarget = $0 }
+                        LinkListRow(link: link, useCases: useCases, onTogglePin: togglePin) { deletionTarget = $0 }
                     }
                 }
             }

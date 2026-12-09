@@ -35,6 +35,10 @@ public enum GalpiConstants {
     /// 미열람 리마인드 알림 식별자. 항상 한 건만 예약하므로 고정값을 재사용한다.
     public static let reminderNotificationIdentifier = "galpi.reminder.unread"
 
+    /// 링크별 "나중에 알림" 식별자 접두사 — 뒤에 링크 id 가 붙는다.
+    /// 미열람 리마인드(`reminderNotificationIdentifier`)와 겹치지 않는다.
+    public static let linkReminderIdentifierPrefix = "galpi.reminder.link."
+
     /// 알림 `userInfo` 에 딥링크를 싣는 키 — 예약하는 쪽과 탭을 받는 쪽이 같은 값을 봐야 한다.
     public static let notificationDeepLinkKey = "deepLink"
 }

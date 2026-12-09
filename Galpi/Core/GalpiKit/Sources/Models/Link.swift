@@ -40,6 +40,10 @@ public final class Link {
     /// 화면·필터·알림은 `estimatedReadingMinutes` 만 본다.
     public var readingMinutes: Int?
 
+    /// 이 링크만 따로 "나중에 알림"을 예약한 시각. 없으면 `nil`.
+    /// 알림 하나가 이 값과 짝이며, 읽음·삭제·취소 때 함께 비운다(`LinkReminderUseCase`).
+    public var remindAt: Date?
+
     /// 다운샘플된 썸네일. 원본 이미지는 저장하지 않는다(CloudKit 용량).
     @Attribute(.externalStorage)
     public var thumbnailData: Data?
@@ -79,6 +83,7 @@ public final class Link {
         summary: String? = nil,
         isSummaryWrittenByUser: Bool = false,
         readingMinutes: Int? = nil,
+        remindAt: Date? = nil,
         thumbnailData: Data? = nil,
         sourceApp: SourceApp = .web,
         memo: String? = nil,
@@ -97,6 +102,7 @@ public final class Link {
         self.summary = summary
         self.isSummaryWrittenByUser = isSummaryWrittenByUser
         self.readingMinutes = readingMinutes
+        self.remindAt = remindAt
         self.thumbnailData = thumbnailData
         self.sourceAppRawValue = sourceApp.rawValue
         self.memo = memo

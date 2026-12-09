@@ -425,7 +425,7 @@ public struct HomeView: View {
                 .plainListRow(insets: EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
             } else {
                 ForEach(viewModel.recentLinks) { link in
-                    LinkListRow(link: link, onTogglePin: togglePin) { deletionTarget = $0 }
+                    LinkListRow(link: link, useCases: useCases, onTogglePin: togglePin) { deletionTarget = $0 }
                 }
             }
         } header: {

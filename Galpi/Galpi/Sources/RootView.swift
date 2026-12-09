@@ -98,6 +98,8 @@ struct RootView: View {
             case .active:
                 // 첫 실행·업데이트 직후 전량 백필, 그리고 공유 확장이 저장한 링크 따라잡기.
                 Task { await useCases.catchUpAfterForeground() }
+                // 따라잡기의 최소 간격과 무관하게 매 진입마다 — 다른 기기의 예약 변경을 바로 반영한다.
+                Task { await useCases.linkReminder.sync(now: .now) }
             default:
                 break
             }

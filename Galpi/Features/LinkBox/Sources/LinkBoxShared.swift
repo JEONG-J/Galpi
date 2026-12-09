@@ -238,6 +238,7 @@ struct LinkRow: View {
             "\(link.displayTitle), \(LinkFormat.host(link)), \(LinkFormat.folderName(link))"
                 + (link.isPinned ? ", 상단 고정됨" : "")
                 + (link.isUnread ? ", 안 읽음" : "")
+                + (link.remindAt != nil ? ", 알림 예약됨" : "")
                 + LinkFormat.spokenReadingTime(link)
         )
     }
@@ -304,6 +305,13 @@ struct LinkRow: View {
                 .accessibilityHidden(true)
         }
 
+        if link.remindAt != nil {
+            Image(systemName: "bell.fill")
+                .galpiFont(11, .semibold)
+                .foregroundStyle(GalpiColor.textSecondary)
+                .accessibilityHidden(true)
+        }
+
         if link.isUnread {
             Image(systemName: "bookmark.fill")
                 .galpiFont(11, .semibold)
@@ -323,6 +331,7 @@ struct LinkListRow: View {
     // MARK: - Property
 
     let link: Link
+    let useCases: GalpiUseCases
     let onTogglePin: (Link) -> Void
     let onDelete: (Link) -> Void
 
@@ -337,6 +346,7 @@ struct LinkListRow: View {
         NavigationLink(value: LinkRoute.detail(link.id)) {
             LinkRow(link: link)
         }
+        .linkReminderContextMenu(link: link, useCases: useCases)
         .listRowBackground(GalpiColor.surface)
         .listRowInsets(
             EdgeInsets(
@@ -435,8 +445,7 @@ extension View {
         ) {
             Button("삭제", role: .destructive) {
                 guard let link = target.wrappedValue else { return }
-                useCases.repository.delete(link)
-                try? useCases.repository.save()
+                useCases.delete([link])
                 target.wrappedValue = nil
                 onDeleted()
             }
