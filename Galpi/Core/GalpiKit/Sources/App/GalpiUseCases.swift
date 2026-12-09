@@ -34,6 +34,7 @@ public final class GalpiUseCases {
     public let weeklyReport: any WeeklyReportUseCase
     public let enrichLink: any EnrichLinkUseCase
     public let editSummary: any EditLinkSummaryUseCase
+    public let importLinks: any ImportLinksUseCase
     public let spotlightIndex: any SpotlightIndexUseCase
 
     public let metadataService: any LinkMetadataService
@@ -73,6 +74,10 @@ public final class GalpiUseCases {
         editSummary = DefaultEditLinkSummaryUseCase(
             repository: repository,
             summaryService: summaryService
+        )
+        importLinks = DefaultImportLinksUseCase(
+            repository: repository,
+            manageFolder: manageFolder
         )
         self.spotlightIndex = spotlightIndex
             ?? DefaultSpotlightIndexUseCase(repository: repository, settings: settings)
