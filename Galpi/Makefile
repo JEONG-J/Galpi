@@ -82,13 +82,18 @@ install: ## SPM 의존성 설치 (tuist install)
 .PHONY: generate
 generate: ## 워크스페이스/프로젝트 생성
 	@$(TUIST) generate --no-open
+# Tuist 가 `.icon`(Icon Composer) 파일 참조에 타입을 안 적는다. Xcode 27 은 확장자로 추론하지만
+# Xcode Cloud 의 Xcode 는 못 해 아이콘을 actool 입력에서 빼 버린다 — 타입을 직접 박는다.
+# shortcut: Tuist 가 `.icon` 타입을 직접 쓰면 이 줄을 지운다.
+	@sed -i '' 's|path = Galpi.icon;|lastKnownFileType = folder.iconcomposer.icon; path = Galpi.icon;|' \
+		Galpi.xcodeproj/project.pbxproj
 
 .PHONY: gen
 gen: generate ## generate 별칭
 
 .PHONY: generate-open
-generate-open: ## 생성 후 Xcode로 열기
-	@$(TUIST) generate
+generate-open: generate ## 생성 후 Xcode로 열기
+	@open $(WORKSPACE)
 
 .PHONY: edit
 edit: ## Tuist 매니페스트 편집 모드
