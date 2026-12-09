@@ -92,6 +92,16 @@ public enum LinkFormat {
         link.title.isEmpty ? wrappable(host: link.displayTitle) : link.title
     }
 
+    /// 메타 줄의 '약 N분'. 읽기 시간을 모르면 `nil` — 자리째 그리지 않는다.
+    static func readingTime(_ link: Link) -> String? {
+        link.estimatedReadingMinutes.map { "약 \($0)분" }
+    }
+
+    /// VoiceOver 라벨 뒤에 붙이는 읽기 시간. 모르면 빈 문자열.
+    static func spokenReadingTime(_ link: Link) -> String {
+        link.estimatedReadingMinutes.map { ", 읽는 데 약 \($0)분" } ?? ""
+    }
+
     /// 시안의 폴더 라벨 — 폴더가 없으면 '미분류'.
     static func folderName(_ link: Link) -> String {
         link.folder?.name ?? Folder.unfiledName
@@ -156,9 +166,15 @@ struct UnreadLinkCard: View {
                         .frame(width: Constants.returnMarkSize, height: Constants.returnMarkSize)
                         .accessibilityHidden(true)
 
-                    Text(LinkFormat.relativeDay(link.createdAt))
+                    // 폭이 모자라면 '약 N분'이 다음 줄로 감긴다 — 말줄임하지 않는다.
+                    Text(
+                        [LinkFormat.relativeDay(link.createdAt), LinkFormat.readingTime(link)]
+                            .compactMap { $0 }
+                            .joined(separator: " · ")
+                    )
                         .galpiFont(12, .medium)
                         .foregroundStyle(GalpiColor.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
             .padding(12)
@@ -174,6 +190,7 @@ struct UnreadLinkCard: View {
         .accessibilityLabel(
             "\(link.displayTitle), \(LinkFormat.host(link)), "
                 + "\(LinkFormat.relativeDay(link.createdAt)) 저장, 안 읽음"
+                + LinkFormat.spokenReadingTime(link)
         )
     }
 }
@@ -222,6 +239,7 @@ struct LinkRow: View {
             "\(link.displayTitle), \(LinkFormat.host(link)), \(LinkFormat.folderName(link))"
                 + (link.isPinned ? ", 상단 고정됨" : "")
                 + (link.isUnread ? ", 안 읽음" : "")
+                + LinkFormat.spokenReadingTime(link)
         )
     }
 
@@ -252,12 +270,21 @@ struct LinkRow: View {
                         .fill(GalpiColor.textTertiary)
                         .frame(width: 3, height: 3)
                     Text(LinkFormat.folderName(link))
+                    if let readingTime = LinkFormat.readingTime(link) {
+                        Circle()
+                            .fill(GalpiColor.textTertiary)
+                            .frame(width: 3, height: 3)
+                        Text(readingTime)
+                    }
                 }
                 .fixedSize()
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(LinkFormat.wrappable(host: LinkFormat.host(link)))
                     Text(LinkFormat.folderName(link))
+                    if let readingTime = LinkFormat.readingTime(link) {
+                        Text(readingTime)
+                    }
                 }
                 // `ViewThatFits` 가 마지막 후보에 한 줄 높이만 주면 말줄임이 생긴다 — 높이는
                 // 글자가 원하는 만큼 받는다.

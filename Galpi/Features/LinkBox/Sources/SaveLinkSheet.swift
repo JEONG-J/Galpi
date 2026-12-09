@@ -178,6 +178,10 @@ public final class SaveLinkViewModel {
 
         if link.title.isEmpty, !title.isEmpty { link.title = title }
         if link.thumbnailData == nil { link.thumbnailData = thumbnailData }
+        // Safari 공유가 넘긴 본문이 있으면 읽기 시간도 여기서 잰다 — 원문을 다시 받지 않는다.
+        if link.readingMinutes == nil, let minutes = page.flatMap(ReadingTime.minutes(for:)) {
+            link.readingMinutes = minutes
+        }
         if isSummaryEditedByUser {
             link.summary = trimmedSummaryDraft.isEmpty ? nil : trimmedSummaryDraft
             link.isSummaryWrittenByUser = true

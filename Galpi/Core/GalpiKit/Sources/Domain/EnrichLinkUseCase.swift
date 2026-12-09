@@ -7,7 +7,7 @@
 
 import Foundation
 
-/// 저장 직후 링크를 채워 넣는다 — 제목·썸네일(항상), AI 요약·태그(설정이 켜져 있을 때).
+/// 저장 직후 링크를 채워 넣는다 — 제목·썸네일·읽기 시간(항상), AI 요약·태그(설정이 켜져 있을 때).
 ///
 /// 저장 흐름은 이걸 기다리지 않는다(설계 §7-①: 3초·2탭). 저장이 끝난 뒤 백그라운드로 돌리고,
 /// 값이 들어오면 화면이 알아서 갱신된다.
@@ -24,17 +24,20 @@ public struct DefaultEnrichLinkUseCase: EnrichLinkUseCase {
     private let repository: any LinkRepository
     private let metadataService: any LinkMetadataService
     private let summaryService: any LinkSummaryService
+    private let pageFetcher: any LinkPageFetcher
 
     // MARK: - Function
 
     public init(
         repository: any LinkRepository,
         metadataService: any LinkMetadataService,
-        summaryService: any LinkSummaryService
+        summaryService: any LinkSummaryService,
+        pageFetcher: any LinkPageFetcher = DefaultLinkPageFetcher()
     ) {
         self.repository = repository
         self.metadataService = metadataService
         self.summaryService = summaryService
+        self.pageFetcher = pageFetcher
     }
 
     public func execute(linkID: UUID, includeSummary: Bool) async {
@@ -50,11 +53,24 @@ public struct DefaultEnrichLinkUseCase: EnrichLinkUseCase {
             try? repository.save()
         }
 
+        // 읽기 시간과 요약은 같은 원문을 본다 — 한 번 받은 페이지를 요약에도 넘긴다.
+        // 본문 텍스트는 저장하지 않는다. 길이만 재고 버린다.
+        var page: LinkPageContent?
+        if link.readingMinutes == nil {
+            page = await pageFetcher.page(of: url)
+            // 못 받았으면 `nil` 로 두어 다음 백필이 다시 받는다. 받았는데 본문이 없으면
+            // 잴 수 없다고 남겨 매번 다시 받지 않게 한다.
+            if let page, link.readingMinutes == nil {
+                link.readingMinutes = ReadingTime.minutes(for: page) ?? ReadingTime.unmeasurable
+                try? repository.save()
+            }
+        }
+
         // 사용자가 쓰거나 지운 요약은 AI 가 덮어쓰지 않는다.
         guard includeSummary, link.summary == nil, !link.isSummaryWrittenByUser else { return }
 
         guard let generated = await summaryService.summarize(
-            url: url, title: link.title, page: nil
+            url: url, title: link.title, page: page
         ) else { return }
 
         // 요약을 받는 동안 사용자가 직접 썼을 수 있다 — 기다린 뒤 한 번 더 본다.
