@@ -72,8 +72,12 @@ public struct DefaultLinkSummaryService: LinkSummaryService {
     """
 
     /// 같은 문서면 같은 요약이 나오게 한다 — 무작위 샘플링은 없는 내용을 지어낼 여지를 키운다.
-    // shortcut: CI 의 Xcode 26.4 SDK 에는 `sampling:` 만 있다 — 26.x 지원을 접으면 `samplingMode:` 로 바꾼다.
+    // shortcut: CI 의 Xcode 26.4 SDK 에는 `sampling:` 만 있다 — 26.x 지원을 접으면 `#else` 를 지운다.
+    #if compiler(>=6.4)
+    private static let generationOptions = GenerationOptions(samplingMode: .greedy)
+    #else
     private static let generationOptions = GenerationOptions(sampling: .greedy)
+    #endif
 
     // MARK: - Function
 
