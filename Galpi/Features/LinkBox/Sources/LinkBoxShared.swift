@@ -48,10 +48,11 @@ fileprivate enum Constants {
 
 // MARK: - 표시 형식
 
-enum LinkFormat {
+/// 위젯(`GalpiWidget`)도 앱과 같은 표기를 쓰도록 공개한다.
+public enum LinkFormat {
 
     /// 시안의 '3일 전' · '1주 전' 표기.
-    static func relativeDay(
+    public static func relativeDay(
         _ date: Date,
         now: Date = .now,
         calendar: Calendar = .current
@@ -73,7 +74,7 @@ enum LinkFormat {
     }
 
     /// 시안의 출처 표기 — `www.` 를 뗀 호스트.
-    static func host(_ link: Link) -> String {
+    public static func host(_ link: GalpiKit.Link) -> String {
         guard var host = link.url?.host() else { return link.urlString }
         if host.hasPrefix("www.") { host.removeFirst(4) }
         return host
@@ -82,12 +83,12 @@ enum LinkFormat {
     /// 도메인은 한 단어라 감기면 'apple.co/m' 처럼 가운데서 쪼개진다. 점 뒤에 폭 없는 공백을
     /// 끼워 폭을 넘을 때만 'example.' / 'com' 처럼 점에서 감기게 한다. 화면 표시 전용 —
     /// VoiceOver 라벨에는 원래 호스트를 쓴다.
-    static func wrappable(host: String) -> String {
+    public static func wrappable(host: String) -> String {
         host.replacingOccurrences(of: ".", with: ".\u{200B}")
     }
 
     /// 제목이 비어 대신 띄우는 호스트도 점에서 감기게 한 표시 전용 제목.
-    static func title(_ link: Link) -> String {
+    public static func title(_ link: GalpiKit.Link) -> String {
         link.title.isEmpty ? wrappable(host: link.displayTitle) : link.title
     }
 
