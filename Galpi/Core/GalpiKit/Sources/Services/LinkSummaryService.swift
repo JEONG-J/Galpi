@@ -301,18 +301,7 @@ public struct DefaultLinkSummaryService: LinkSummaryService {
 
     /// 원문을 받아 설명 메타·본문을 뽑는다. 못 받으면 `nil`.
     private func page(of url: URL) async -> LinkPageContent? {
-        let fetchURL = LinkPageExtractor.fetchURL(for: url)
-        guard let (data, response) = try? await session.data(from: fetchURL) else {
-            Self.logger.notice("요약 원문 받기 실패")
-            return nil
-        }
-        guard let html = LinkPageExtractor.decode(
-            data, textEncodingName: response.textEncodingName
-        ) else {
-            Self.logger.notice("요약 원문 디코딩 실패")
-            return nil
-        }
-        return LinkPageExtractor.page(fromHTML: html)
+        await DefaultLinkPageFetcher(session: session).page(of: url)
     }
 }
 

@@ -38,6 +38,7 @@ public final class GalpiUseCases {
 
     public let metadataService: any LinkMetadataService
     public let summaryService: any LinkSummaryService
+    public let pageFetcher: any LinkPageFetcher
     public let reminderScheduler: ReminderScheduler
 
     /// 돌고 있는 포그라운드 따라잡기. 재진입이 겹치지 않게 같은 작업을 돌려준다.
@@ -51,6 +52,7 @@ public final class GalpiUseCases {
         settings: GalpiSettings? = nil,
         metadataService: any LinkMetadataService = DefaultLinkMetadataService(),
         summaryService: any LinkSummaryService = DefaultLinkSummaryService(),
+        pageFetcher: any LinkPageFetcher = DefaultLinkPageFetcher(),
         spotlightIndex: (any SpotlightIndexUseCase)? = nil
     ) {
         self.repository = repository
@@ -59,6 +61,7 @@ public final class GalpiUseCases {
         self.settings = settings
         self.metadataService = metadataService
         self.summaryService = summaryService
+        self.pageFetcher = pageFetcher
 
         saveLink = DefaultSaveLinkUseCase(repository: repository)
         recordVisit = DefaultRecordLinkVisitUseCase(repository: repository)
@@ -68,7 +71,8 @@ public final class GalpiUseCases {
         enrichLink = DefaultEnrichLinkUseCase(
             repository: repository,
             metadataService: metadataService,
-            summaryService: summaryService
+            summaryService: summaryService,
+            pageFetcher: pageFetcher
         )
         editSummary = DefaultEditLinkSummaryUseCase(
             repository: repository,
@@ -102,10 +106,10 @@ public final class GalpiUseCases {
     /// 앱이 백그라운드로 갈 때 다음 리마인드 한 건을 다시 잡는다.
     public func refreshReminder(now: Date = .now) async {
         reminderScheduler.hour = settings.reminderHour
-        let unreadCount = (try? fetchUnread.count()) ?? 0
+        let unreadLinks = (try? fetchUnread.execute(limit: nil)) ?? []
         _ = await reminderScheduler.reschedule(
             cadence: settings.reminderCadence,
-            unreadCount: unreadCount,
+            message: ReminderMessage(unreadLinks: unreadLinks),
             lastNotifiedAt: settings.lastReminderNotifiedAt,
             now: now
         )
@@ -146,8 +150,8 @@ public final class GalpiUseCases {
         catchUpTask = nil
     }
 
-    /// 제목이 비었거나(항상) 요약이 없는(AI 자동 정리가 켜져 있을 때) 갈피를 다시 채운다.
-    /// 사용자가 지운 요약(`isSummaryWrittenByUser`)은 비어 있어도 고르지 않는다.
+    /// 제목이 비었거나·읽기 시간을 아직 못 쟀거나(항상) 요약이 없는(AI 자동 정리가 켜져 있을 때)
+    /// 갈피를 다시 채운다. 사용자가 지운 요약(`isSummaryWrittenByUser`)은 비어 있어도 고르지 않는다.
     ///
     /// `DefaultEnrichLinkUseCase` 가 값이 이미 있으면 받아오지 않아 멱등하다. 한 번에 처리할
     /// 건수에 상한을 두어 포그라운드 진입을 붙잡지 않는다 — 남은 건은 다음 진입이 맡는다.
@@ -161,6 +165,7 @@ public final class GalpiUseCases {
         )) ?? [])
             .filter {
                 $0.title.isEmpty
+                    || $0.readingMinutes == nil
                     || (includeSummary && $0.summary == nil && !$0.isSummaryWrittenByUser)
             }
             .prefix(CatchUp.backfillLimit)

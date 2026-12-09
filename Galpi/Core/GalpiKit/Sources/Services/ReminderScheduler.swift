@@ -101,11 +101,11 @@ public final class ReminderScheduler {
         return candidate
     }
 
-    /// 예약을 통째로 갈아 끼운다. 미열람이 0이면 아무것도 잡지 않는다.
+    /// 예약을 통째로 갈아 끼운다. `message` 가 `nil`(미열람 0)이면 아무것도 잡지 않는다.
     @discardableResult
     public func reschedule(
         cadence: ReminderCadence,
-        unreadCount: Int,
+        message: ReminderMessage?,
         lastNotifiedAt: Date?,
         now: Date = .now
     ) async -> Date? {
@@ -119,7 +119,7 @@ public final class ReminderScheduler {
 
         // ponytail: 발사 사실을 기록하지 않아 `lastReminderNotifiedAt` 은 여전히 아무도 쓰지 않는다.
         // 실제 전달 시각을 anchor 로 쓰려면 알림 수신 기록이 필요하다.
-        guard unreadCount > 0,
+        guard let message,
               let computed = nextFireDate(
                   cadence: cadence, lastNotifiedAt: lastNotifiedAt, now: now
               ) else {
@@ -129,10 +129,10 @@ public final class ReminderScheduler {
         let fireDate = pendingFireDate.map { min($0, computed) } ?? computed
 
         let content = UNMutableNotificationContent()
-        content.title = "아직 안 읽은 갈피 \(unreadCount)개"
-        content.body = "잊기 전에 하나만 꺼내 볼까요?"
+        content.title = message.title
+        content.body = message.body
         content.sound = .default
-        content.userInfo = GalpiDeepLink.unread.notificationUserInfo
+        content.userInfo = message.deepLink.notificationUserInfo
 
         let components = calendar.dateComponents(
             [.year, .month, .day, .hour, .minute], from: fireDate

@@ -57,6 +57,20 @@ private struct CountingSummaryService: LinkSummaryService {
     }
 }
 
+/// 네트워크를 타지 않는 원문 받기. `page` 를 그대로 돌려주고 호출만 센다.
+private struct CountingPageFetcher: LinkPageFetcher {
+
+    let counter: CallCounter
+    var page: LinkPageContent? = LinkPageContent(
+        body: String(repeating: "가", count: ReadingTime.charactersPerMinute * 3)
+    )
+
+    func page(of url: URL) async -> LinkPageContent? {
+        await counter.increment()
+        return page
+    }
+}
+
 /// 재색인을 흉내 내는 대역. 실제 `CSSearchableIndex` 를 타지 않고 호출만 센다.
 @MainActor
 private final class FakeSpotlightIndex: SpotlightIndexUseCase {
@@ -84,7 +98,8 @@ private final class FakeSpotlightIndex: SpotlightIndexUseCase {
 
 @MainActor
 private func makeUseCases(
-    settings: GalpiSettings? = nil
+    settings: GalpiSettings? = nil,
+    pageCounter: CallCounter = CallCounter()
 ) throws -> (GalpiUseCases, FakeSpotlightIndex, CallCounter, CallCounter) {
     let metadataCounter = CallCounter()
     let summaryCounter = CallCounter()
@@ -94,6 +109,7 @@ private func makeUseCases(
         settings: settings ?? makeCatchUpSettings(),
         metadataService: CountingMetadataService(counter: metadataCounter),
         summaryService: CountingSummaryService(counter: summaryCounter),
+        pageFetcher: CountingPageFetcher(counter: pageCounter),
         spotlightIndex: spotlight
     )
     return (useCases, spotlight, metadataCounter, summaryCounter)
@@ -191,7 +207,10 @@ struct BackfillEnrichmentTests {
     @Test("AI 자동 정리가 꺼져 있으면 요약만 비어 있는 갈피는 고르지 않는다")
     func ignoresSummaryOnlyTargetsWhenAIIsOff() async throws {
         let settings = makeCatchUpSettings()
-        let (useCases, _, metadataCounter, summaryCounter) = try makeUseCases(settings: settings)
+        let pageCounter = CallCounter()
+        let (useCases, _, metadataCounter, summaryCounter) = try makeUseCases(
+            settings: settings, pageCounter: pageCounter
+        )
         try fillTitles(of: useCases, count: 3)
         settings.isAIOrganizeEnabled = false
 
@@ -199,6 +218,58 @@ struct BackfillEnrichmentTests {
 
         #expect(await metadataCounter.count == 0)
         #expect(await summaryCounter.count == 0)
+        #expect(await pageCounter.count == 0)
+    }
+
+    @Test("읽기 시간을 아직 못 잰 갈피는 고르고, 원문 한 번으로 요약까지 넘긴다")
+    func picksLinksWithoutReadingTime() async throws {
+        let settings = makeCatchUpSettings()
+        let pageCounter = CallCounter()
+        let (useCases, _, metadataCounter, summaryCounter) = try makeUseCases(
+            settings: settings, pageCounter: pageCounter
+        )
+        try fillTitles(of: useCases, count: 3, readingMinutes: nil)
+        settings.isAIOrganizeEnabled = true
+
+        await useCases.backfillEnrichment()
+
+        #expect(await pageCounter.count == 3)
+        #expect(await metadataCounter.count == 0)
+        #expect(await summaryCounter.count == 3)
+        let links = try useCases.repository.links(
+            matching: .all, includeArchived: false, limit: nil
+        )
+        #expect(links.allSatisfy { $0.readingMinutes == 3 })
+    }
+
+    @Test("원문에 본문이 없으면 잴 수 없다고 남겨 다음 백필이 다시 받지 않는다")
+    func marksUnmeasurablePagesOnce() async throws {
+        let settings = makeCatchUpSettings()
+        settings.isAIOrganizeEnabled = false
+        let pageCounter = CallCounter()
+        let useCases = GalpiUseCases(
+            repository: SwiftDataLinkRepository(
+                container: try GalpiModelContainer.makeInMemory()
+            ),
+            settings: settings,
+            metadataService: CountingMetadataService(counter: CallCounter()),
+            summaryService: CountingSummaryService(counter: CallCounter()),
+            pageFetcher: CountingPageFetcher(
+                counter: pageCounter, page: LinkPageContent(body: "로그인이 필요합니다")
+            ),
+            spotlightIndex: FakeSpotlightIndex()
+        )
+        try fillTitles(of: useCases, count: 2, readingMinutes: nil)
+
+        await useCases.backfillEnrichment()
+        await useCases.backfillEnrichment()
+
+        #expect(await pageCounter.count == 2)
+        let links = try useCases.repository.links(
+            matching: .all, includeArchived: false, limit: nil
+        )
+        #expect(links.allSatisfy { $0.readingMinutes == ReadingTime.unmeasurable })
+        #expect(links.allSatisfy { $0.estimatedReadingMinutes == nil })
     }
 
     @Test("AI 자동 정리가 켜져 있으면 요약이 없는 갈피를 고른다")
@@ -214,7 +285,12 @@ struct BackfillEnrichmentTests {
     }
 
     /// 제목은 차 있고 요약만 비어 있는 갈피를 만든다 — 두 필터를 갈라 보기 위한 상태다.
-    private func fillTitles(of useCases: GalpiUseCases, count: Int) throws {
+    /// 읽기 시간도 기본으로 채워 요약 조건만 남긴다.
+    private func fillTitles(
+        of useCases: GalpiUseCases,
+        count: Int,
+        readingMinutes: Int? = 5
+    ) throws {
         for index in 0..<count {
             let outcome = try useCases.saveLink.execute(
                 urlString: "https://galpi.test/filled/\(index)",
@@ -224,6 +300,7 @@ struct BackfillEnrichmentTests {
                   let link = try useCases.repository.link(id: id) else { continue }
             link.title = "제목 \(index)"
             link.thumbnailData = Data([0x01])
+            link.readingMinutes = readingMinutes
         }
         try useCases.repository.save()
     }

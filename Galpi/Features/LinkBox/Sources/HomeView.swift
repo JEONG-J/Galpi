@@ -25,6 +25,8 @@ fileprivate enum Constants {
     static let heroMascotSpacing: CGFloat = 12
     /// 진입 모션을 받는 앞쪽 카드 수 — 뒤쪽 카드는 화면 밖이라 바로 보인다.
     static let entranceCardCount = 4
+    /// 홈 캐러셀에 올리는 안 읽은 갈피 수.
+    static let unreadCarouselLimit = 10
     /// 진입 모션의 카드 간 시차.
     static let entranceStagger: Double = 0.05
     /// 진입 전 카드가 밀려 있는 거리.
@@ -101,7 +103,8 @@ final class HomeViewModel {
 
     private let useCases: GalpiUseCases
 
-    private(set) var unreadLinks: [Link] = []
+    /// 안 읽은 갈피 전부(오래된 순). 시간 칩이 거르기 전 목록이다.
+    private(set) var allUnreadLinks: [Link] = []
     private(set) var recentLinks: [Link] = []
     private(set) var unreadCount = 0
     private(set) var report = WeeklyReport(
@@ -109,15 +112,26 @@ final class HomeViewModel {
         previousWeekReadCount: 0, streakDays: 0
     )
 
+    /// 고른 시간 칩(분). `nil` 이면 거르지 않는다.
+    var readingBudget: Int?
+
     // MARK: - Function
 
     init(useCases: GalpiUseCases) {
         self.useCases = useCases
     }
 
+    /// 캐러셀에 올릴 안 읽은 갈피 — 시간 칩을 골랐으면 그 시간 안에 읽을 것만.
+    var unreadLinks: [Link] {
+        let candidates = readingBudget.map {
+            ReadingTime.unreadLinks(allUnreadLinks, readableWithin: $0)
+        } ?? allUnreadLinks
+        return Array(candidates.prefix(Constants.unreadCarouselLimit))
+    }
+
     func load() {
-        unreadLinks = (try? useCases.fetchUnread.execute(limit: 10)) ?? []
-        unreadCount = (try? useCases.fetchUnread.count()) ?? unreadLinks.count
+        allUnreadLinks = (try? useCases.fetchUnread.execute(limit: nil)) ?? []
+        unreadCount = (try? useCases.fetchUnread.count()) ?? allUnreadLinks.count
         recentLinks = (try? useCases.repository.links(
             matching: .all, includeArchived: false, limit: 4
         )) ?? []
@@ -266,7 +280,20 @@ public struct HomeView: View {
             HomeHero(state: viewModel.heroState, showsCount: hasEntered || reduceMotion)
                 .padding(.horizontal, Constants.unreadContentInset)
 
-            if viewModel.unreadLinks.isEmpty {
+            if !viewModel.allUnreadLinks.isEmpty {
+                readingBudgetChips
+                    .padding(.horizontal, Constants.unreadContentInset)
+            }
+
+            if let budget = viewModel.readingBudget, viewModel.unreadLinks.isEmpty {
+                GalpiEmptyState(
+                    symbol: "clock",
+                    title: "\(budget)분 안에 읽을 갈피가 없어요",
+                    message: "읽는 시간을 아직 모르는 갈피는 빠져요. 다른 시간을 골라 보세요.",
+                    action: .init(title: "모두 보기") { viewModel.readingBudget = nil }
+                )
+                .padding(.horizontal, Constants.unreadContentInset)
+            } else if viewModel.unreadLinks.isEmpty {
                 // 저장이 0건인데 '다 읽었어요'가 뜨면 완료로 오해한다. 두 상태를 갈라 놓는다.
                 if viewModel.hasSavedLinks {
                     GalpiEmptyState(
@@ -319,6 +346,25 @@ public struct HomeView: View {
                 .scrollTargetBehavior(.viewAligned)
                 .scrollIndicators(.hidden)
                 .scrollClipDisabled()
+            }
+        }
+    }
+
+    /// "N분 안에 읽기" — 남는 시간에 맞춰 캐러셀을 거른다. 고른 칩을 다시 누르면 푼다.
+    /// 칩이 폭을 넘으면 다음 줄로 넘긴다.
+    private var readingBudgetChips: some View {
+        GalpiFlowLayout(spacing: 8, lineSpacing: 8) {
+            ForEach(ReadingTime.budgets, id: \.self) { budget in
+                let isSelected = viewModel.readingBudget == budget
+                Button {
+                    withAnimation(GalpiMotion.lively) {
+                        viewModel.readingBudget = isSelected ? nil : budget
+                    }
+                } label: {
+                    GalpiChip("\(budget)분 안에 읽기", isSelected: isSelected)
+                }
+                .buttonStyle(.galpiPressable)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }
     }

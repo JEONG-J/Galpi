@@ -278,14 +278,18 @@ struct LinkDetailView: View {
                         .foregroundStyle(GalpiColor.main)
                         .accessibilityLabel("안 읽음")
                 }
+                // '약 N분'까지 붙어 길어지면 감긴다 — 말줄임하지 않는다.
                 Text(
                     "\(LinkFormat.wrappable(host: LinkFormat.host(link))) · "
                         + "\(LinkFormat.relativeDay(link.createdAt)) 저장"
+                        + (LinkFormat.readingTime(link).map { " · \($0)" } ?? "")
                 )
                     .galpiFont(12, .medium)
                     .foregroundStyle(GalpiColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityLabel(
                         "\(LinkFormat.host(link)) · \(LinkFormat.relativeDay(link.createdAt)) 저장"
+                            + LinkFormat.spokenReadingTime(link)
                     )
             }
         }

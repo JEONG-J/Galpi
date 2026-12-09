@@ -35,6 +35,11 @@ public final class Link {
     /// 다시 AI 로 만들기는 사용자가 직접 고를 때만(`EditLinkSummaryUseCase.regenerate`).
     public var isSummaryWrittenByUser: Bool = false
 
+    /// 예상 읽기 시간(분). 아직 못 쟀으면 `nil`, 원문은 받았지만 본문이 없어 잴 수 없었으면
+    /// `ReadingTime.unmeasurable` — 포그라운드 백필이 같은 링크를 매번 다시 받지 않게 남겨 둔다.
+    /// 화면·필터·알림은 `estimatedReadingMinutes` 만 본다.
+    public var readingMinutes: Int?
+
     /// 다운샘플된 썸네일. 원본 이미지는 저장하지 않는다(CloudKit 용량).
     @Attribute(.externalStorage)
     public var thumbnailData: Data?
@@ -73,6 +78,7 @@ public final class Link {
         title: String = "",
         summary: String? = nil,
         isSummaryWrittenByUser: Bool = false,
+        readingMinutes: Int? = nil,
         thumbnailData: Data? = nil,
         sourceApp: SourceApp = .web,
         memo: String? = nil,
@@ -90,6 +96,7 @@ public final class Link {
         self.title = title
         self.summary = summary
         self.isSummaryWrittenByUser = isSummaryWrittenByUser
+        self.readingMinutes = readingMinutes
         self.thumbnailData = thumbnailData
         self.sourceAppRawValue = sourceApp.rawValue
         self.memo = memo
@@ -111,6 +118,12 @@ public final class Link {
     public var isUnread: Bool { lastViewedAt == nil }
 
     public var url: URL? { URL(string: urlString) }
+
+    /// 보여 줄 수 있는 읽기 시간(분). 못 쟀거나 잴 수 없었으면 `nil`.
+    public var estimatedReadingMinutes: Int? {
+        guard let readingMinutes, readingMinutes > ReadingTime.unmeasurable else { return nil }
+        return readingMinutes
+    }
 
     /// 제목이 비어 있을 때 셀에 대신 띄울 표시 문자열.
     public var displayTitle: String {

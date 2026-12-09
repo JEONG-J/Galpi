@@ -30,6 +30,12 @@ private struct StubMetadataService: LinkMetadataService {
     }
 }
 
+/// 네트워크를 타지 않는 원문 받기 — 받지 못한 것으로 둔다.
+private struct OfflinePageFetcher: LinkPageFetcher {
+
+    func page(of url: URL) async -> LinkPageContent? { nil }
+}
+
 @MainActor
 private func makeUseCases(summary: FixedSummaryService = FixedSummaryService()) throws
     -> GalpiUseCases {
@@ -40,7 +46,8 @@ private func makeUseCases(summary: FixedSummaryService = FixedSummaryService()) 
         repository: SwiftDataLinkRepository(container: try GalpiModelContainer.makeInMemory()),
         settings: GalpiSettings(defaults: defaults),
         metadataService: StubMetadataService(),
-        summaryService: summary
+        summaryService: summary,
+        pageFetcher: OfflinePageFetcher()
     )
 }
 

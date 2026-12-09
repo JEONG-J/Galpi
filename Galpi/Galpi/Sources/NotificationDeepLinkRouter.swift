@@ -11,7 +11,7 @@ import UserNotifications
 
 /// 알림 탭을 딥링크로 옮기는 전달자.
 ///
-/// `ReminderScheduler` 는 알림 `userInfo` 에 `galpi://unread` 를 싣지만, 알림 탭은
+/// `ReminderScheduler` 는 알림 `userInfo` 에 `galpi://unread` 나 `galpi://link/{id}` 를 싣지만, 알림 탭은
 /// `onOpenURL` 로 오지 않고 `UNUserNotificationCenterDelegate` 로만 온다 — 델리게이트가
 /// 없으면 탭이 그대로 버려진다. 라우팅은 기존 `GalpiDeepLink` 경로가 하고 여기서는
 /// 목적지만 넘긴다.

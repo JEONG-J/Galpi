@@ -34,13 +34,14 @@ public enum GalpiSampleData {
         func daysAgo(_ days: Int) -> Date { now.addingTimeInterval(-Double(days) * 86_400) }
         func tags(_ names: String...) throws -> [Tag] { try names.map { try repository.tag(named: $0) } }
 
-        // 미열람 캐러셀 — 오래 묵은 순서가 그대로 보인다.
+        // 미열람 캐러셀 — 오래 묵은 순서가 그대로 보인다. 읽기 시간은 홈 시간 칩용.
         let unread = [
             Link(
                 urlString: "https://developer.apple.com/swift-concurrency",
                 title: "Swift Concurrency 완벽 가이드",
                 summary: "async/await 와 actor 로 동시성 코드를 안전하게 쓰는 법을 정리한 문서. "
                     + "구조적 동시성과 데이터 경합 방지가 핵심이다.",
+                readingMinutes: 12,
                 createdAt: daysAgo(3),
                 folder: folders[0],
                 tags: try tags("스위프트", "동시성", "가이드")
@@ -48,6 +49,7 @@ public enum GalpiSampleData {
             Link(
                 urlString: "https://brunch.co.kr/ui-trend-2026",
                 title: "2026 UI 트렌드 리포트",
+                readingMinutes: 4,
                 createdAt: daysAgo(5),
                 folder: folders[1],
                 tags: try tags("디자인영감", "읽을거리")
@@ -55,6 +57,7 @@ public enum GalpiSampleData {
             Link(
                 urlString: "https://blog.naver.com/kyoto-course",
                 title: "교토 3박 4일 코스",
+                readingMinutes: 7,
                 createdAt: daysAgo(7),
                 folder: folders[3],
                 tags: try tags("읽을거리")
@@ -66,6 +69,7 @@ public enum GalpiSampleData {
             Link(
                 urlString: "https://swiftwithmajid.com/animation-recipes",
                 title: "SwiftUI 애니메이션 레시피",
+                readingMinutes: 3,
                 createdAt: daysAgo(1),
                 viewCount: 2,
                 lastViewedAt: daysAgo(0),
@@ -95,6 +99,7 @@ public enum GalpiSampleData {
             Link(
                 urlString: "https://blog.naver.com/osaka-local-12",
                 title: "오사카 로컬 맛집 12선",
+                readingMinutes: 5,
                 createdAt: daysAgo(6),
                 viewCount: 1,
                 lastViewedAt: daysAgo(3),
