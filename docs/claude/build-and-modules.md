@@ -82,7 +82,7 @@ Galpi/
 ├── Galpi/                         # 앱·확장 소스
 │   ├── Sources/                   # 앱 타겟 (GalpiApp · RootView · 딥링크 라우터 등)
 │   ├── Resources/                 # Galpi.icon(Icon Composer) · SplashRibbon.png
-│   │                              #   · Assets.xcassets(런치 스크린 색 LaunchBackground)
+│   │                              #   · LaunchScreen.storyboard(런치 스크린 색 — `.xcassets` 두지 않는다)
 │   └── ShareExtension/Sources/    # 공유 확장 타겟 (ShareViewController)
 ├── Core/                          # 공유 인프라 모듈
 │   ├── GalpiKit/                  # 모델·UseCase·Repository·SwiftData·App Intents
