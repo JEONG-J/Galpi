@@ -90,9 +90,11 @@ public protocol RecordLinkVisitUseCase {
 public struct DefaultRecordLinkVisitUseCase: RecordLinkVisitUseCase {
 
     private let repository: any LinkRepository
+    private let reminders: (any LinkReminderUseCase)?
 
-    public init(repository: any LinkRepository) {
+    public init(repository: any LinkRepository, reminders: (any LinkReminderUseCase)? = nil) {
         self.repository = repository
+        self.reminders = reminders
     }
 
     public func execute(linkID: UUID, at date: Date = .now) throws {
@@ -100,6 +102,8 @@ public struct DefaultRecordLinkVisitUseCase: RecordLinkVisitUseCase {
         link.viewCount += 1
         link.lastViewedAt = date
         try repository.save()
+        // 읽었으니 "나중에 알림"은 할 일을 마쳤다.
+        reminders?.cancel(linkID: linkID)
     }
 }
 

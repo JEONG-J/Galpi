@@ -36,6 +36,7 @@ public final class GalpiUseCases {
     public let editSummary: any EditLinkSummaryUseCase
     public let importLinks: any ImportLinksUseCase
     public let spotlightIndex: any SpotlightIndexUseCase
+    public let linkReminder: any LinkReminderUseCase
 
     public let metadataService: any LinkMetadataService
     public let summaryService: any LinkSummaryService
@@ -54,6 +55,7 @@ public final class GalpiUseCases {
         metadataService: any LinkMetadataService = DefaultLinkMetadataService(),
         summaryService: any LinkSummaryService = DefaultLinkSummaryService(),
         pageFetcher: any LinkPageFetcher = DefaultLinkPageFetcher(),
+        reminderCenter: (any LinkReminderCenter)? = nil,
         spotlightIndex: (any SpotlightIndexUseCase)? = nil
     ) {
         self.repository = repository
@@ -65,7 +67,13 @@ public final class GalpiUseCases {
         self.pageFetcher = pageFetcher
 
         saveLink = DefaultSaveLinkUseCase(repository: repository)
-        recordVisit = DefaultRecordLinkVisitUseCase(repository: repository)
+        let linkReminder = DefaultLinkReminderUseCase(
+            repository: repository, center: reminderCenter ?? SystemLinkReminderCenter()
+        )
+        self.linkReminder = linkReminder
+        recordVisit = DefaultRecordLinkVisitUseCase(
+            repository: repository, reminders: linkReminder
+        )
         fetchUnread = DefaultFetchUnreadLinksUseCase(repository: repository)
         manageFolder = DefaultManageFolderUseCase(repository: repository, settings: settings)
         weeklyReport = DefaultWeeklyReportUseCase(repository: repository)
@@ -95,12 +103,21 @@ public final class GalpiUseCases {
         )
     }
 
+    /// 갈피를 지우면서 걸려 있던 "나중에 알림"도 함께 거둔다. 삭제 화면들이 공유한다.
+    public func delete(_ links: [Link]) {
+        let ids = links.map(\.id)
+        for link in links { repository.delete(link) }
+        try? repository.save()
+        for id in ids { linkReminder.cancelNotification(linkID: id) }
+    }
+
     /// 내 정보의 '모든 데이터 삭제' — 저장소와 환경설정을 첫 실행 상태로 되돌린다.
     ///
     /// 예약된 리마인드를 따로 취소하지 않는 이유는 `refreshReminder()` 가 미열람 0을 보고
     /// 남은 예약을 걷어낸 뒤 아무것도 다시 잡지 않기 때문이다.
     public func eraseAllData(now: Date = .now) async throws {
         try repository.deleteAll()
+        await linkReminder.sync(now: now)
         settings.reset(now: now)
         // 저장소를 비웠으니 Spotlight 색인도 함께 비운다 — '모든 데이터 삭제'의 단일 진입점이라
         // 색인 정리 호출부도 여기 한 곳이면 된다.

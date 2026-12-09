@@ -54,3 +54,13 @@ public struct ReminderMessage: Equatable, Sendable {
         }
     }
 }
+
+extension ReminderMessage {
+
+    /// 링크별 "나중에 알림" 문구 — 갈피 제목과, 읽기 시간을 알면 "약 N분". 탭하면 그 갈피 상세로 연다.
+    public init(remindingAbout link: Link) {
+        let body = link.estimatedReadingMinutes
+            .map { "\(link.displayTitle) · 약 \($0)분" } ?? link.displayTitle
+        self.init(title: "다시 볼 시간이에요", body: body, deepLink: .link(link.id))
+    }
+}

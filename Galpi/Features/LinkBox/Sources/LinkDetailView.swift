@@ -90,8 +90,7 @@ final class LinkDetailViewModel {
 
     func delete() {
         guard let link else { return }
-        useCases.repository.delete(link)
-        try? useCases.repository.save()
+        useCases.delete([link])
     }
 
     /// AI 로 요약을 만들거나 다시 만든다. 사용자 요약 덮어쓰기 확인은 화면이 먼저 받는다.
@@ -158,6 +157,7 @@ struct LinkDetailView: View {
     // MARK: - Property
 
     @State private var viewModel: LinkDetailViewModel
+    @State private var reminder: LinkReminderViewModel
     @State private var isDeleteConfirmPresented = false
     @State private var isSummaryDeleteConfirmPresented = false
     @State private var isSummaryReplaceConfirmPresented = false
@@ -169,6 +169,7 @@ struct LinkDetailView: View {
 
     init(linkID: UUID, useCases: GalpiUseCases) {
         _viewModel = State(initialValue: LinkDetailViewModel(linkID: linkID, useCases: useCases))
+        _reminder = State(initialValue: LinkReminderViewModel(useCases: useCases))
     }
 
     // MARK: - Body
@@ -213,6 +214,7 @@ struct LinkDetailView: View {
         .safeAreaBar(edge: .bottom) { bottomBar }
         // 시안 ④ 는 하단이 '원문 열기' 버튼이라 탭 바가 없다.
         .toolbar(.hidden, for: .tabBar)
+        .linkReminderPresentation(reminder)
         .onAppear { viewModel.load() }
         .task { await viewModel.backfillIfNeeded() }
         .confirmationDialog(
@@ -557,6 +559,10 @@ struct LinkDetailView: View {
                         ShareLink(item: url, preview: SharePreview(link.displayTitle)) {
                             Label("공유", systemImage: "square.and.arrow.up")
                         }
+                    }
+
+                    if let link = viewModel.link {
+                        LinkReminderMenu(link: link, viewModel: reminder)
                     }
 
                     Divider()

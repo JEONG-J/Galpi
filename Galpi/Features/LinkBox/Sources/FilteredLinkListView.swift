@@ -47,7 +47,7 @@ struct FilteredLinkListView: View {
                 .plainListRow(insets: EdgeInsets(top: 16, leading: 0, bottom: 16, trailing: 0))
             } else {
                 ForEach(links) { link in
-                    LinkListRow(link: link, onTogglePin: togglePin) { deletionTarget = $0 }
+                    LinkListRow(link: link, useCases: useCases, onTogglePin: togglePin) { deletionTarget = $0 }
                 }
             }
         }
@@ -150,8 +150,7 @@ struct FilteredLinkListView: View {
     }
 
     private func deleteSelected() {
-        for link in selectedLinks { useCases.repository.delete(link) }
-        try? useCases.repository.save()
+        useCases.delete(selectedLinks)
         endSelection()
     }
 
