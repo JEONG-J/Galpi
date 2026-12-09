@@ -8,6 +8,7 @@
 import GalpiDesignSystem
 import GalpiKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 // MARK: - 상수
 
@@ -46,6 +47,12 @@ final class ProfileViewModel {
 
     /// 삭제 실패 사유. 성공하면 `nil` 이라 화면은 아무것도 띄우지 않는다.
     var eraseFailureMessage: String?
+
+    /// 가져오기가 도는 동안 행을 잠가 파일 선택기가 두 번 열리지 않게 한다.
+    private(set) var isImporting = false
+
+    /// 가져오기가 끝난 뒤 알림에 띄울 문구. 확인하면 `nil` 로 돌아간다.
+    var importMessage: String?
 
     var settings: GalpiSettings { useCases.settings }
 
@@ -117,6 +124,42 @@ final class ProfileViewModel {
         Task { await useCases.refreshReminder() }
     }
 
+    /// 북마크 HTML 을 읽어 보관함에 넣는다. 파일 선택기가 준 URL 은 보안 범위라 여닫아야 한다.
+    func importLinks(from fileURL: URL) async {
+        isImporting = true
+        defer { isImporting = false }
+
+        let hasAccess = fileURL.startAccessingSecurityScopedResource()
+        defer { if hasAccess { fileURL.stopAccessingSecurityScopedResource() } }
+
+        do {
+            let size = try fileURL.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
+            guard size <= Self.importFileSizeLimit else {
+                importMessage = "파일이 너무 커요. 20MB 이하 파일을 골라주세요"
+                return
+            }
+            guard let html = String(data: try Data(contentsOf: fileURL), encoding: .utf8) else {
+                importMessage = "파일을 읽을 수 없어요. UTF-8 형식의 북마크 파일인지 확인해주세요"
+                return
+            }
+            let result = try await useCases.importLinks.execute(html: html)
+            importMessage = Self.message(for: result)
+        } catch {
+            importMessage = "가져오지 못했어요. \(error.localizedDescription)"
+        }
+        load()
+    }
+
+    private static let importFileSizeLimit = 20 * 1024 * 1024
+
+    static func message(for result: ImportLinksResult) -> String {
+        var parts: [String] = []
+        if result.added > 0 { parts.append("\(result.added)개를 가져왔어요") }
+        if result.duplicated > 0 { parts.append("이미 있던 \(result.duplicated)개") }
+        if result.invalid > 0 { parts.append("가져올 수 없는 \(result.invalid)개") }
+        return parts.isEmpty ? "가져올 링크를 찾지 못했어요" : parts.joined(separator: " · ")
+    }
+
     /// 실패해도 조용히 넘기지 않는다 — 지워진 줄 알고 기기를 넘기는 게 제일 나쁜 결말이라
     /// 사유를 그대로 띄운다.
     func eraseAllData() async {
@@ -138,6 +181,7 @@ public struct ProfileView: View {
 
     @State private var viewModel: ProfileViewModel
     @State private var showsEraseConfirmation = false
+    @State private var showsImporter = false
 
     // MARK: - Function
 
@@ -179,6 +223,15 @@ public struct ProfileView: View {
                 Button("확인", role: .cancel) {}
             } message: {
                 Text(viewModel.eraseFailureMessage ?? "")
+            }
+            .fileImporter(isPresented: $showsImporter, allowedContentTypes: [.html]) { result in
+                guard case .success(let fileURL) = result else { return }
+                Task { await viewModel.importLinks(from: fileURL) }
+            }
+            .alert("링크 가져오기", isPresented: importMessageBinding) {
+                Button("확인", role: .cancel) {}
+            } message: {
+                Text(viewModel.importMessage ?? "")
             }
             .navigationTitle("내 정보")
             .navigationBarTitleDisplayMode(.inline)
@@ -333,6 +386,14 @@ public struct ProfileView: View {
             .settingsRow()
 
             Button {
+                showsImporter = true
+            } label: {
+                importRowLabel
+            }
+            .disabled(viewModel.isImporting)
+            .settingsRow()
+
+            Button {
                 showsEraseConfirmation = true
             } label: {
                 SettingsLabel(
@@ -384,6 +445,26 @@ public struct ProfileView: View {
             get: { viewModel.settings.isAIOrganizeEnabled },
             set: { viewModel.settings.isAIOrganizeEnabled = $0 }
         )
+    }
+
+    private var importMessageBinding: Binding<Bool> {
+        Binding(
+            get: { viewModel.importMessage != nil },
+            set: { if !$0 { viewModel.importMessage = nil } }
+        )
+    }
+
+    private var importRowLabel: some View {
+        HStack(spacing: 8) {
+            SettingsLabel(
+                symbol: "square.and.arrow.down.fill", pastel: .purple, label: "링크 가져오기",
+                detail: "사파리·크롬·Pocket·Raindrop 에서 내보낸 북마크 HTML 파일"
+            )
+            if viewModel.isImporting {
+                Spacer(minLength: 0)
+                ProgressView()
+            }
+        }
     }
 
     private var eraseFailureBinding: Binding<Bool> {
@@ -452,6 +533,9 @@ private struct SettingsLabel: View {
     let pastel: GalpiPastel
     let label: String
 
+    /// 라벨 아래 보조 설명. 줄을 늘려 끝까지 보여준다 — 자르지 않는다.
+    var detail: String?
+
     /// 파괴적인 행만 글자색을 바꾼다.
     var labelColor: Color = GalpiColor.text
 
@@ -479,9 +563,17 @@ private struct SettingsLabel: View {
     // MARK: - Function
 
     private var title: some View {
-        Text(label)
-            .galpiFont(14, .medium)
-            .foregroundStyle(labelColor)
+        VStack(alignment: .leading, spacing: 4) {
+            Text(label)
+                .galpiFont(14, .medium)
+                .foregroundStyle(labelColor)
+            if let detail {
+                Text(detail)
+                    .galpiFont(12, .medium)
+                    .foregroundStyle(GalpiColor.textSecondary)
+                    .multilineTextAlignment(.leading)
+            }
+        }
     }
 
     private var badge: some View {
