@@ -67,6 +67,7 @@ let project = Project(
             entitlements: .file(path: "Galpi.entitlements"),
             dependencies: [
                 .target(name: "GalpiShare"),
+                .target(name: "GalpiWidget"),
                 .project(target: "GalpiKit", path: .relativeToRoot("Core/GalpiKit")),
                 .project(
                     target: "GalpiDesignSystem",
@@ -131,6 +132,43 @@ let project = Project(
                 "Galpi/ShareExtension/Sources",
             ],
             entitlements: .file(path: "GalpiShare.entitlements"),
+            dependencies: [
+                .project(target: "GalpiKit", path: .relativeToRoot("Core/GalpiKit")),
+                .project(
+                    target: "GalpiDesignSystem",
+                    path: .relativeToRoot("Core/DesignSystem")
+                ),
+                .project(
+                    target: "LinkBoxPresentation",
+                    path: .relativeToRoot("Features/LinkBox")
+                ),
+            ]
+        ),
+        // 홈·잠금화면 '오늘의 갈피' 위젯. 공유 확장과 같은 방식으로 앱 프로젝트 안에 둔다 —
+        // `widgetExtensionProject` 헬퍼는 별도 프로젝트를 만들어 이 배치와 맞지 않는다.
+        .target(
+            name: "GalpiWidget",
+            destinations: [.iPhone],
+            product: .appExtension,
+            bundleId: "com.app.galpi.widget",
+            deploymentTargets: .iOS("26.0"),
+            infoPlist: .extendingDefault(
+                with: [
+                    // 앱 익스텐션은 이 키가 없으면 App Store Connect 업로드가 거부된다(ITMS-90360).
+                    "CFBundleDisplayName": "갈피",
+                    "CFBundleDevelopmentRegion": "ko",
+                    "CFBundleShortVersionString": "$(MARKETING_VERSION)",
+                    "CFBundleVersion": "$(CURRENT_PROJECT_VERSION)",
+                    "NSExtension": [
+                        "NSExtensionPointIdentifier": "com.apple.widgetkit-extension",
+                    ],
+                ]
+            ),
+            buildableFolders: [
+                "Galpi/Widget/Sources",
+            ],
+            // App Group 스토어를 읽기만 한다 — CloudKit 미러링은 앱이 맡으므로 iCloud 항목이 없다.
+            entitlements: .file(path: "GalpiWidget.entitlements"),
             dependencies: [
                 .project(target: "GalpiKit", path: .relativeToRoot("Core/GalpiKit")),
                 .project(

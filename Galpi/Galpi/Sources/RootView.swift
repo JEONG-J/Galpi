@@ -11,6 +11,7 @@ import LinkBoxPresentation
 import SettingsPresentation
 import SwiftUI
 import UIKit
+import WidgetKit
 
 /// 4개 탭 루트 — 시스템 탭 바(Liquid Glass)에 화면만 꽂는다.
 struct RootView: View {
@@ -94,6 +95,8 @@ struct RootView: View {
             switch phase {
             case .background:
                 // 세션 중 편집이 모두 끝난 지점이고, 여기엔 이미 백그라운드 작업이 돈다.
+                // 위젯은 앱이 떠 있는 동안 안 보이므로 읽음·삭제·저장을 여기서 한 번에 반영한다.
+                WidgetCenter.shared.reloadAllTimelines()
                 Task { await finishBackgroundWork() }
             case .active:
                 // 첫 실행·업데이트 직후 전량 백필, 그리고 공유 확장이 저장한 링크 따라잡기.
